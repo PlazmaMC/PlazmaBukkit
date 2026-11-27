@@ -19,7 +19,7 @@
 >   - [x] Implement DAB (Dynamic Activation of Brain)
 > - [x] Implement Pufferfish API patches
 >   - [x] Implement SIMD
-> - [ ] Completely remove Timings & Profilers
+> - [ ] (In Progress) Completely remove Timings & Profilers
 > - [ ] Port SparklyPaper patches
 > - [ ] Implement the remaining patches from 1.21.4/1.21.8
 > - [ ] Support SparklyPaper/Pufferfish configuration migration
