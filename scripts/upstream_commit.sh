@@ -11,15 +11,15 @@ function createMessage() {
 }
 
 if [ -z "$1" ]; then
-  old=$(git diff HEAD\^ gradle.properties | awk '/^-paperCommit =/{print $NF}')
-  new=$(/bin/cat gradle.properties | awk '/^paperCommit =/{print $NF}')
+    old=$(git diff HEAD\^ gradle.properties | awk '/^-paperCommit =/{print $NF}')
+    new=$(/bin/cat gradle.properties | awk '/^paperCommit =/{print $NF}')
 
-  createMessage "PaperMC/Paper" "$old" "$new"
+    createMessage "PaperMC/Paper" "$old" "$new"
 else
-  if [ -z "$2" ] || [ -z "$3" ]; then
-    echo "Usage: $0 <repo> <old_commit> <new_commit>"
-    exit 1
-  fi
+    if [ -z "$2" ] || [ -z "$3" ]; then
+        echo "Usage: $0 <repo> <old_commit> <new_commit>"
+        exit 1
+    fi
 
-  createMessage "$1" "$2" "$3"
+    createMessage "$1" "$2" "$3"
 fi
