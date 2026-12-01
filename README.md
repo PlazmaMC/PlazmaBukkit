@@ -19,7 +19,7 @@
 >   - [x] Implement DAB (Dynamic Activation of Brain)
 > - [x] Implement Pufferfish API patches
 >   - [x] Implement SIMD
-> - [ ] (In Progress) Completely remove Timings & Profilers
+> - [x] ~~Completely remove Timings & Profilers~~ *[(Deferred)](https://github.com/PurpurMC/Purpur/issues/1591#issuecomment-2481493534)*
 > - [ ] Port SparklyPaper patches
 > - [ ] Implement the remaining patches from 1.21.4/1.21.8
 > - [ ] Support SparklyPaper/Pufferfish configuration migration
