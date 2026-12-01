@@ -71,10 +71,7 @@ public class WorldConfiguration extends ConfigurationPart {
             public Filter filter;
             public class Filter extends ConfigurationPart {
                 public boolean asWhitelist = false;
-                public List<EntityType<?>> entities = List.of(
-                    EntityTypes.ARMOR_STAND,
-                    EntityTypes.MANNEQUIN
-                );
+                public List<EntityType<?>> entities = List.of();
 
                 private void applyConfiguration(final WorldConfiguration config) {
                     if (!config.entities.dab.enabled || this.entities.isEmpty()) return;
