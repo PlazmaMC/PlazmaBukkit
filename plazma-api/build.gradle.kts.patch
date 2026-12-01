@@ -38,7 +38,7 @@
  
  val apiAndDocs: Configuration = configurations.create("apiAndDocs")
  configurations.api {
-@@ -41,83 +_,49 @@
+@@ -41,83 +_,46 @@
      }
  }
  
@@ -75,10 +75,9 @@
  
      // Deprecate bungeecord-chat in favor of adventure
 -    api("net.md-5:bungeecord-chat:$bungeeCordChatVersion") {
-+    api(libs.bungeecord.chat) {
-         exclude("com.google.guava", "guava")
-     }
- 
+-        exclude("com.google.guava", "guava")
+-    }
+-
 -    apiAndDocs(platform("net.kyori:adventure-bom:$adventureVersion"))
 -    apiAndDocs("net.kyori:adventure-api")
 -    apiAndDocs("net.kyori:adventure-key")
@@ -87,12 +86,15 @@
 -    apiAndDocs("net.kyori:adventure-text-serializer-legacy")
 -    apiAndDocs("net.kyori:adventure-text-serializer-plain")
 -    apiAndDocs("net.kyori:adventure-text-logger-slf4j")
-+    apiAndDocs(platform(libs.adventure))
-+    apiAndDocs(libs.bundles.adventure)
- 
+-
 -    api("org.apache.maven:maven-resolver-provider:3.9.6") // make API dependency for Paper Plugins
 -    implementation("org.apache.maven.resolver:maven-resolver-connector-basic:1.9.18")
 -    implementation("org.apache.maven.resolver:maven-resolver-transport-http:1.9.18")
++    api(libs.bungeecord.chat) { exclude("com.google.guava", "guava") }
++
++    apiAndDocs(platform(libs.adventure))
++    apiAndDocs(libs.bundles.adventure)
++
 +    api(libs.mavenResolver.provider) // make API dependency for Paper Plugins
 +    implementation(libs.mavenResolver.connector.basic)
 +    implementation(libs.mavenResolver.transport.http)
@@ -122,16 +124,11 @@
 -    testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
 -    testImplementation("org.hamcrest:hamcrest:2.2")
 -    testImplementation("org.mockito:mockito-core:5.22.0")
--    testImplementation("org.ow2.asm:asm-tree:9.9.1")
+-    testImplementation("org.ow2.asm:asm-tree:9.11.1")
 -    mockitoAgent("org.mockito:mockito-core:5.22.0") { isTransitive = false } // configure mockito agent that is needed in newer java versions
 -    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
-+    testImplementation(libs.commons.lang3)
-+    testImplementation(libs.bundles.test)
-+    "mockitoAgent"(libs.test.mockito) { isTransitive = false } // configure mockito agent that is needed in newer java versions
-+    testRuntimeOnly(libs.test.junit.platform.launcher)
-+    // Plazma end - use version catalog
- 
-     // checkstyle
+-
+-    // checkstyle
 -    checkstyle(project(":paper-checkstyle"))
 -}
 -
@@ -147,6 +144,12 @@
 -            srcDir(generatedDir)
 -        }
 -    }
++    testImplementation(libs.commons.lang3)
++    testImplementation(libs.bundles.test)
++    "mockitoAgent"(libs.test.mockito) { isTransitive = false } // configure mockito agent that is needed in newer java versions
++    testRuntimeOnly(libs.test.junit.platform.launcher)
++    // Plazma end - use version catalog
++
 +    checkstyle(project(":plazma-checkstyle")) // Plazma - Rebrand
  }
  

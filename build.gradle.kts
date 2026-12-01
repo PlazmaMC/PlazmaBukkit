@@ -84,10 +84,10 @@ paperweight {
             patchesDir = file("plazma-checkstyle/paper-patches")
             excludes = setOf("build.gradle.kts")
         }
-        patchDir("paperCheckstyleConfig") {
+        patchDir("checkstyleConfig") {
             upstreamPath = ".checkstyle"
             outputDir = file(".checkstyle")
-            patchesDir = file("plazma-checkstyle/paper-config-patches")
+            patchesDir = file("plazma-checkstyle/config-patches")
         }
     }
 }

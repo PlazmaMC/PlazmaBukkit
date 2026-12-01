@@ -11,7 +11,7 @@ function createMessage() {
 }
 
 if [ -z "$1" ]; then
-  old=$(git diff gradle.properties | awk '/^-paperCommit =/{print $NF}')
+  old=$(git diff HEAD\^ gradle.properties | awk '/^-paperCommit =/{print $NF}')
   new=$(/bin/cat gradle.properties | awk '/^paperCommit =/{print $NF}')
 
   createMessage "PaperMC/Paper" "$old" "$new"
