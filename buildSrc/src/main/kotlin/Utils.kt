@@ -17,17 +17,21 @@ fun SourceSet.registerUpstreamSources(upstream: Directory) {
 fun Provider<SourceSet>.registerUpstreamSources(upstream: Directory) =
     get().registerUpstreamSources(upstream)
 
-fun Project.setup(upstream: Directory): Directory {
-    tasks.named<io.papermc.paperweight.checkstyle.tasks.MergeCheckstyleConfigs>("mergeCheckstyleConfigs") {
-        overrideConfigFile.set(upstream.file(".checkstyle/checkstyle.xml"))
-    }
-
+fun Project.setupFork(upstream: Directory): Directory {
     extensions.configure<SourceSetContainer>("sourceSets") {
         named("main").registerUpstreamSources(upstream)
         named("test").registerUpstreamSources(upstream)
     }
 
     return upstream
+}
+
+fun Project.setup(upstream: Directory): Directory {
+    tasks.named<io.papermc.paperweight.checkstyle.tasks.MergeCheckstyleConfigs>("mergeCheckstyleConfigs") {
+        overrideConfigFile.set(upstream.file(".checkstyle/checkstyle.xml"))
+    }
+
+    return setupFork(upstream)
 }
 
 fun Project.configurePaperweight(upstream: Directory) {
