@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-WORK_DIR_NAME=".work"
+WORK_DIR_NAME=".gradle/caches/always-up-to-date/upstream"
 
 REPO="https://github.com/PurpurMC/Purpur.git"
 REF="ver/26.3"
@@ -12,7 +12,7 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]:-$0}" )" &> /dev/null && pw
 WORK_DIR=$(realpath "$SCRIPT_DIR/../$WORK_DIR_NAME")
 
 function cleanup() {
-    local exit=$?
+    local quit=$?
     local lineno=$1
 
     popd &> /dev/null || true
@@ -30,7 +30,6 @@ EOF
 )
 
 NOTE=$(cat << EOF
-Purpur
 Copyright (c) 2019-2026 PurpurMC
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -59,13 +58,13 @@ function checkout_upstream() {
 
     source_dir=$(realpath "$work_dir/$name")
     git clone --quiet --depth=1 --recursive --branch="$ref" "$repo" "$source_dir"
-    local exit=$?
+    local quit=$?
 
-    if [[ $exit == 0 ]]; then
+    if [[ $quit == 0 ]]; then
         printf "$source_dir"
     fi
 
-    return $exit
+    return $quit
 }
 
 function apply_patches() {
@@ -73,13 +72,14 @@ function apply_patches() {
 
     pushd "$source_dir"
     "$source_dir/gradlew" --no-daemon applyAllPatches
-    local exit=$?
+    local quit=$?
 
-    return $exit
+    return $quit
 }
 
 function write_patch_header() {
-    printf "$HEADER $1\n\n$NOTE\n\n"
+    local source_dir="$1" patch="$2"
+    printf "$HEADER $patch\n\nPurpur@$(git --git-dir "$source_dir/.git" rev-parse HEAD)\n$NOTE\n\n"
 }
 
 function generate_api_patches() {
@@ -92,12 +92,12 @@ function generate_api_patches() {
     git add "$source_dir/$base/src"
     git commit -m "$source changes"
 
-    write_patch_header "$name API Changes" > "$output"
+    write_patch_header "$source_dir" "$name API Changes" > "$output"
     (git diff --diff-algorithm=myers --full-index 'file^..HEAD') >> "$output"
-    local exit=$?
+    local quit=$?
 
     popd
-    return $exit
+    return $quit
 }
 
 function generate_impl_patches() {
@@ -113,12 +113,12 @@ function generate_impl_patches() {
     done
     unset src
 
-    write_patch_header "$name Server Changes" > "$output"
+    write_patch_header "$source_dir" "$name Server Changes" > "$output"
     (git diff --diff-algorithm=myers --full-index 'file^..HEAD' -- ':!src/main/resources/logo.png') >> "$output"
-    local exit=$?
+    local quit=$?
 
     popd
-    return $exit
+    return $quit
 }
 
 function generate_minecraft_patches() {
@@ -127,7 +127,7 @@ function generate_minecraft_patches() {
     minecraft="$source_dir/$source/src/minecraft"
     pushd "$minecraft"
 
-    write_patch_header "$name Minecraft Changes" > "$output"
+    write_patch_header "$source_dir" "$name Minecraft Changes" > "$output"
     for src in $(/bin/ls "$minecraft"); do
         pushd "$minecraft/$src"
         (git diff --diff-algorithm=myers --full-index 'file^..HEAD') >> "$output"

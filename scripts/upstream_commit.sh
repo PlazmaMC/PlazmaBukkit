@@ -15,6 +15,11 @@ if [ -z "$1" ]; then
     new=$(/bin/cat gradle.properties | awk '/^paperCommit =/{print $NF}')
 
     createMessage "PaperMC/Paper" "$old" "$new"
+elif [ "$1" == "--purpur" ]; then
+    old=$(git diff HEAD\^ | awk -F'@' '/^-Purpur@/{print $NF}' | head -n 1)
+    new=$(git diff HEAD\^ | awk -F'@' '/^\+Purpur@/{print $NF}' | head -n 1)
+
+    createMessage "PurpurMC/Purpur" "$old" "$new"
 else
     if [ -z "$2" ] || [ -z "$3" ]; then
         echo "Usage: $0 <repo> <old_commit> <new_commit>"
