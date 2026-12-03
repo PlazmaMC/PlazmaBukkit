@@ -32,7 +32,9 @@ public class GlobalConfiguration extends ConfigurationPart {
     @Setting(Configuration.VERSION_FIELD)
     public int version = CURRENT_VERSION;
 
+    public Misc misc;
     public class Misc extends ConfigurationPart {
+        public boolean disableMetricsProfiler = true;
         public Duration specialDatesRefreshRate = Duration.of("1d"); // 1 day
 
         @PostProcess

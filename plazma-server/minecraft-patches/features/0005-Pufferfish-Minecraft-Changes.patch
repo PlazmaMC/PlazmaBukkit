@@ -22,10 +22,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 Signed-off-by: Alpha <dev@alpha93.kr>
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 02817a0ab36d0891c293b6de351690e3e04f97d3..07e90ff3821734b36231f6a3b8a7e3c0234d111d 100644
+index 3350ffb3597f18fb0b43924e4bd38f76283c7555..e2ad59c4ddea5d9e8f4b06efef12c10f14a9a9db 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -288,6 +288,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -292,6 +292,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      private final SuppressedExceptionCollector suppressedExceptions = new SuppressedExceptionCollector();
      private final DiscontinuousFrame tickFrame;
      private final PacketProcessor packetProcessor;
@@ -55,10 +55,10 @@ index 16f98377e1f4708c1e20b049718ebde619bc7a0c..dc73da57c490b957d58229b51cd9543f
          this.notificationManager().serverStarted();
          return true;
 diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
-index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5e951c1aa 100644
+index fa30278f3aeb937305d8ecda0fcf3f13626c5806..2834ee6d9c1ae0b0c0ec2a2df1a5286121ec4d33 100644
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
-@@ -515,6 +515,48 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -516,6 +516,48 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
          this.clearCache();
      }
  
@@ -106,8 +106,8 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5
 +    public static boolean asyncMobSpawning = false; // Plazma - Pufferfish Minecraft Changes
      private void tickChunks() {
          if (!this.level.isDebug()) {
-             ProfilerFiller profiler = Profiler.get();
-@@ -528,6 +570,8 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+             final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
+@@ -529,6 +571,8 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
              this.broadcastChangedChunks(profiler);
              profiler.pop();
          }
@@ -116,7 +116,7 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5
      }
  
      private void broadcastChangedChunks(final ProfilerFiller profiler) {
-@@ -548,8 +592,8 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -549,8 +593,8 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
          profiler.push("naturalSpawnCount");
          int chunkCount = this.distanceManager.getNaturalSpawnChunkCount();
          // Paper start - Optional per player mob spawns
@@ -127,7 +127,7 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5
              // re-set mob counts
              for (ServerPlayer player : this.level.players()) {
                  // Paper start - per player mob spawning backoff
-@@ -564,14 +608,17 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -565,14 +609,17 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
                  }
                  // Paper end - per player mob spawning backoff
              }
@@ -149,7 +149,7 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5
          List<MobCategory> spawningCategories;
          if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
              // Paper start - PlayerNaturallySpawnCreaturesEvent
-@@ -583,7 +630,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -584,7 +631,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
              }
              // Paper end - PlayerNaturallySpawnCreaturesEvent
              boolean spawnPersistent = this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) != 0L && this.level.getGameTime() % this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) == 0L; // CraftBukkit
@@ -158,7 +158,7 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5
          } else {
              spawningCategories = List.of();
          }
-@@ -601,7 +648,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -602,7 +649,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
              profiler.popPush("tickSpawningChunks");
  
              for (LevelChunk chunk : spawningChunks) {
@@ -168,7 +168,7 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..f892bd266ef70f1ac0bc6ace74758ac5
          } finally {
              spawningChunks.clear();
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 7f308895c8b3448f67a4084746465982d6b30e0d..3446836da2b9a420256da69f69e8c3e34ddb1265 100644
+index 6aa42168d702f102e70db0a0dad8e90ddd6ae661..bcbadd77d8da9f04561c788ff4232db5234491dc 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -1008,7 +1008,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -188,7 +188,7 @@ index 7f308895c8b3448f67a4084746465982d6b30e0d..3446836da2b9a420256da69f69e8c3e3
 +        //boolean raining = this.isRaining(); // Plazma - Pufferfish Minecraft Changes
          int minX = chunkPos.getMinBlockX();
          int minZ = chunkPos.getMinBlockZ();
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get();
          profiler.push("thunder");
 -        if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.spigotConfig.thunderChance > 0 && this.random.nextInt(this.spigotConfig.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
 +        if (!this.paperConfig().environment.disableThunder && this.spigotConfig.thunderChance > 0 && this.isRaining() && this.isThundering() && chunk.shouldDoLightning(this.simpleRandom)) { // Spigot // Paper - Option to disable thunder // Plazma - Pufferfish Minecraft Changes
@@ -208,10 +208,10 @@ index 4507e56fc05ced5d6a58c40cf389f82d3f4a4481..894995746146e3234af65f1e13c3ef60
          final io.papermc.paper.configuration.type.number.IntOr.Disabled pageMax = io.papermc.paper.configuration.GlobalConfiguration.get().itemValidation.bookSize.pageMax;
          if (!this.cserver.isPrimaryThread() && pageMax.enabled()) {
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 6183989dc329c8469bc9985e878526b424aaf768..f1429ee1d934b11ee82331d9fcff672ce1cb124d 100644
+index 135ece5769a67cd530e2aa1d7fcf87a50b1a02c9..509d5fb882bcebe2c356af23d794a69a03fa030a 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -441,6 +441,17 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -440,6 +440,17 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          return this.getDeltaMovement().y() < 1.0E-5F && this.isInLiquid();
      }
  
@@ -229,7 +229,7 @@ index 6183989dc329c8469bc9985e878526b424aaf768..f1429ee1d934b11ee82331d9fcff672c
      @Override
      public void baseTick() {
          this.swingState.tick();
-@@ -461,8 +472,8 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -460,8 +471,8 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          profiler.push("livingEntityBaseTick");
          if (this.isAlive() && this.level() instanceof ServerLevel level) {
              boolean isPlayer = this instanceof Player;
@@ -240,7 +240,7 @@ index 6183989dc329c8469bc9985e878526b424aaf768..f1429ee1d934b11ee82331d9fcff672c
              } else if (isPlayer && !level.getWorldBorder().isWithinBounds(this.getBoundingBox())) {
                  double dist = level.getWorldBorder().getDistanceToBorder(this) + level.getWorldBorder().getSafeZone();
                  if (dist < 0.0) {
-@@ -2231,25 +2242,30 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -2230,25 +2241,30 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          return this.lastClimbablePos;
      }
  
@@ -279,7 +279,7 @@ index 6183989dc329c8469bc9985e878526b424aaf768..f1429ee1d934b11ee82331d9fcff672c
  
      private boolean trapdoorUsableAsLadder(final BlockPos pos, final BlockState state) {
          if (!state.getValue(TrapDoorBlock.OPEN)) {
-@@ -4664,10 +4680,13 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -4663,10 +4679,13 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          WorldBorder worldBorder = level.getWorldBorder();
          Vec3 clamped = worldBorder.clampVec3ToBound(xx, y, zz);
          BlockPos.MutableBlockPos pos = BlockPos.containing(clamped).mutable();
@@ -460,10 +460,10 @@ index 45b8bc986a05a661ab6d1a8a7ac94efb42074374..2037d9d77268d09e41835f5fa3d41d9c
          if (input.ingredientCount() != this.ingredients.size()) {
              return false;
 diff --git a/net/minecraft/world/level/NaturalSpawner.java b/net/minecraft/world/level/NaturalSpawner.java
-index 3da6333683790ce17d9de34955dbf3f9e23a18ad..a7b69f4478be15738a0a73697c0665a679e2b75a 100644
+index 40930a0047dd582336f1632822e2aa89344ecf5e..2566e86487c70c3dcb00dc64ae6fa4e2117c25bf 100644
 --- a/net/minecraft/world/level/NaturalSpawner.java
 +++ b/net/minecraft/world/level/NaturalSpawner.java
-@@ -79,8 +79,20 @@ public final class NaturalSpawner {
+@@ -78,8 +78,20 @@ public final class NaturalSpawner {
          final LocalMobCapCalculator localMobCapCalculator,
          final boolean countMobs
      ) {
@@ -485,7 +485,7 @@ index 3da6333683790ce17d9de34955dbf3f9e23a18ad..a7b69f4478be15738a0a73697c0665a6
          PotentialCalculator spawnPotential = new PotentialCalculator();
          Object2IntOpenHashMap<MobCategory> mobCounts = new Object2IntOpenHashMap<>();
  
-@@ -89,7 +101,7 @@ public final class NaturalSpawner {
+@@ -88,7 +100,7 @@ public final class NaturalSpawner {
                  MobCategory category = entity.getType().getCategory();
                  if (category != MobCategory.MISC) {
                      // Paper start - Only count natural spawns
@@ -494,7 +494,7 @@ index 3da6333683790ce17d9de34955dbf3f9e23a18ad..a7b69f4478be15738a0a73697c0665a6
                          !(entity.spawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL ||
                              entity.spawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN)) {
                          continue;
-@@ -97,7 +109,7 @@ public final class NaturalSpawner {
+@@ -96,7 +108,7 @@ public final class NaturalSpawner {
                      // Paper end - Only count natural spawns
                      BlockPos pos = entity.blockPosition();
                      chunkGetter.query(ChunkPos.pack(pos), chunk -> {
@@ -503,7 +503,7 @@ index 3da6333683790ce17d9de34955dbf3f9e23a18ad..a7b69f4478be15738a0a73697c0665a6
                          MobSpawnSettings.MobSpawnCost mobSpawnCost = naturalMobSpawns.getMobSpawnCost(entity.getType());
                          if (mobSpawnCost != null) {
                              spawnPotential.addCharge(entity.blockPosition(), mobSpawnCost.charge());
-@@ -110,7 +122,7 @@ public final class NaturalSpawner {
+@@ -109,7 +121,7 @@ public final class NaturalSpawner {
                          mobCounts.addTo(category, 1);
                          // Paper start - Optional per player mob spawns
                          if (countMobs) {
@@ -513,10 +513,10 @@ index 3da6333683790ce17d9de34955dbf3f9e23a18ad..a7b69f4478be15738a0a73697c0665a6
                          // Paper end - Optional per player mob spawns
                      });
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 76dae652c910e36c860791a8285bd9fee466d5b9..0af53b12b9d71900157a3712c948c531c9762de5 100644
+index 8d5587c4444c79b9c3758300a7ff2abaad41626f..e7f413db0f1bf1edcdb3487feb9943adf953b6a8 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -140,6 +140,20 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -139,6 +139,20 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
      }
      // Paper end - get block chunk optimisation
  
@@ -537,7 +537,7 @@ index 76dae652c910e36c860791a8285bd9fee466d5b9..0af53b12b9d71900157a3712c948c531
      public LevelChunk(final Level level, final ChunkPos pos) {
          this(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0L, null, null, null);
      }
-@@ -176,6 +190,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -175,6 +189,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          this.debug = !empty && this.level.isDebug();
          this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
          // Paper end - get block chunk optimisation

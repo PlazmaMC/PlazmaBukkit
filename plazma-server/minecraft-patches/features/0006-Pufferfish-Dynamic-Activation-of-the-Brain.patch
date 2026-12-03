@@ -52,10 +52,10 @@ index 829f7685904fd741e00403647ae76d32275c34a3..1a59ffee90c183406f07c3c4d78dda37
          }
      }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 3446836da2b9a420256da69f69e8c3e34ddb1265..ca3006474d5d47f1acaf428c9729df1fe1bb4bfa 100644
+index bcbadd77d8da9f04561c788ff4232db5234491dc..8a8540b309891b96743b5cfc20f6987f75a2c270 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -931,6 +931,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -930,6 +930,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              this.entityTickList
                  .forEach(
                      entity -> {
@@ -64,10 +64,10 @@ index 3446836da2b9a420256da69f69e8c3e34ddb1265..ca3006474d5d47f1acaf428c9729df1f
                              if (!tickRateManager.isEntityFrozen(entity)) {
                                  profiler.push("checkDespawn");
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 6c035ab17a83be8e6ad4191636d3062db6503463..f58d2f53b74b97eb6bb87c5dd6b83747566cc253 100644
+index 9ad535c2f3d883fd7f58553f6cf363a15bd6494e..718f3967afea8d0977be56e3611f24b9b0205964 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -592,6 +592,7 @@ public abstract class Entity
+@@ -591,6 +591,7 @@ public abstract class Entity
          this.position = Vec3.ZERO;
          this.blockPosition = BlockPos.ZERO;
          this.chunkPosition = ChunkPos.ZERO;
@@ -88,10 +88,10 @@ index 0a66ccd39bd3fe3799251d8716f676b3ee243f25..d48ca82c2ccc13506504b05f2333934a
      // Purpur start - PlayerSetSpawnerTypeWithEggEvent
      public static EntityType<?> getFromBukkitType(org.bukkit.entity.EntityType bukkitType) {
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 73061fce5535c38b3e120a09e71fbe8e1c3188a6..640732f335de298e4c76f5c30f4498825d4462d8 100644
+index 8e07c7857b7d19bbb2d71474211cf42f8b00e411..e150724dc14f32c1d2413398252f7f93a78723d7 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -143,6 +143,12 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -142,6 +142,12 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
      protected final GoalSelector goalSelector;
      public net.minecraft.world.entity.ai.goal.@Nullable FloatGoal goalFloat; // Paper - Allow nerfed mobs to jump and float
      public GoalSelector targetSelector;
@@ -104,7 +104,7 @@ index 73061fce5535c38b3e120a09e71fbe8e1c3188a6..640732f335de298e4c76f5c30f449882
      private @Nullable LivingEntity target;
      private final Sensing sensing;
      private DropChances dropChances = DropChances.DEFAULT;
-@@ -227,10 +233,11 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -226,10 +232,11 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          super.inactiveTick();
          if (!this.aware) return; // Paper - Do not tick AI for inactive unaware mobs
          final boolean isThrottled = this.level().paperConfig().entities.behavior.inactiveMobGoalSelectorThrottleRate.enabled() && inactiveTickDisableCounter++ % this.level().paperConfig().entities.behavior.inactiveMobGoalSelectorThrottleRate.intValue() != 0; // Paper - Throttle inactive goal selector ticking
@@ -118,7 +118,7 @@ index 73061fce5535c38b3e120a09e71fbe8e1c3188a6..640732f335de298e4c76f5c30f449882
              this.targetSelector.tick();
          }
      }
-@@ -855,19 +862,20 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -854,19 +861,20 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          this.sensing.tick();
          profiler.pop();
          int idBasedTickCount = this.tickCount + this.getId();
@@ -158,10 +158,10 @@ index bb037ea27688a06bb0d8141ef25d2543d34aba80..3e5d646c70ac10ddb45a6ef70d37faea
          }
      }
 diff --git a/net/minecraft/world/entity/ai/goal/GoalSelector.java b/net/minecraft/world/entity/ai/goal/GoalSelector.java
-index 0439543fbb25ddb974550fe9dbdaa479e330937d..f50434b920c98520b0ae34135a3d8313e9a35a15 100644
+index 7d4145bae1b76981d2ce965c76f43d93caa33f6e..e507750a6ccfae9d3994ad6b5d069b7c97fae7a6 100644
 --- a/net/minecraft/world/entity/ai/goal/GoalSelector.java
 +++ b/net/minecraft/world/entity/ai/goal/GoalSelector.java
-@@ -42,10 +42,13 @@ public class GoalSelector {
+@@ -41,10 +41,13 @@ public class GoalSelector {
      }
  
      // Paper start - EAR 2
@@ -178,12 +178,12 @@ index 0439543fbb25ddb974550fe9dbdaa479e330937d..f50434b920c98520b0ae34135a3d8313
      public boolean hasTasks() {
          for (final WrappedGoal task : this.availableGoals) {
 diff --git a/net/minecraft/world/entity/animal/allay/Allay.java b/net/minecraft/world/entity/animal/allay/Allay.java
-index 4ad9a8d54bb804c8692f9eba0f7c5affca8d6de3..7dbe9890a02d4e858da1f194d7546eb1a2684dfa 100644
+index 42bcce6c7e5a0995433c5e1882c4fff1db7eaa82..0b3308b41e12c8b314c0c0a3c724f33f698b25fc 100644
 --- a/net/minecraft/world/entity/animal/allay/Allay.java
 +++ b/net/minecraft/world/entity/animal/allay/Allay.java
-@@ -260,8 +260,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
+@@ -259,8 +259,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("allayBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -192,12 +192,12 @@ index 4ad9a8d54bb804c8692f9eba0f7c5affca8d6de3..7dbe9890a02d4e858da1f194d7546eb1
          profiler.push("allayActivityUpdate");
          AllayAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/armadillo/Armadillo.java b/net/minecraft/world/entity/animal/armadillo/Armadillo.java
-index 91c74cf194c11f90954853b14dbdb08a178a36bf..5ed210777a5bf06cdd2ceba6c34e43c12dc1ccfb 100644
+index 570867485c82b84055c2d727b465113e64ccf449..9225ee994d02c406629d3b6d1ce10a6210d4c147 100644
 --- a/net/minecraft/world/entity/animal/armadillo/Armadillo.java
 +++ b/net/minecraft/world/entity/animal/armadillo/Armadillo.java
-@@ -191,7 +191,7 @@ public class Armadillo extends Animal {
+@@ -190,7 +190,7 @@ public class Armadillo extends Animal {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("armadilloBrain");
 -        this.getBrain().tick(level, this);
 +        if (this.behaviorTick++ % this.activatedPriority == 0) this.getBrain().tick(level, this); // Plazma - (Pufferfish) Dynamic Activation of the Brain
@@ -205,12 +205,12 @@ index 91c74cf194c11f90954853b14dbdb08a178a36bf..5ed210777a5bf06cdd2ceba6c34e43c1
          profiler.push("armadilloActivityUpdate");
          ArmadilloAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/axolotl/Axolotl.java b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-index adf937ea7225a546c3f41c37a70a4274041abe80..6377808fa76d993987b13d4c546c51a81503b3bc 100644
+index 624a560e4b730419eb00ec6278a06ae230d41978..e964a907491424eb9d18a60e32278924d72257ea 100644
 --- a/net/minecraft/world/entity/animal/axolotl/Axolotl.java
 +++ b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-@@ -433,8 +433,7 @@ public class Axolotl extends Animal implements Bucketable {
+@@ -432,8 +432,7 @@ public class Axolotl extends Animal implements Bucketable {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("axolotlBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -219,12 +219,12 @@ index adf937ea7225a546c3f41c37a70a4274041abe80..6377808fa76d993987b13d4c546c51a8
          profiler.push("axolotlActivityUpdate");
          AxolotlAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/camel/Camel.java b/net/minecraft/world/entity/animal/camel/Camel.java
-index 8ecb679270b97c4b4d86794d992b5141ed423fe9..3efea24f169509e681a9d8872cc45289b709326f 100644
+index 26728319ba3320480dcbb1c146f4275d6690afd2..64c57d06f4e1d23bc0ebf88454e6943768a058d0 100644
 --- a/net/minecraft/world/entity/animal/camel/Camel.java
 +++ b/net/minecraft/world/entity/animal/camel/Camel.java
-@@ -203,8 +203,7 @@ public class Camel extends AbstractHorse {
+@@ -202,8 +202,7 @@ public class Camel extends AbstractHorse {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("camelBrain");
 -        Brain<Camel> brain = this.getBrain();
 -        brain.tick(level, this);
@@ -233,12 +233,12 @@ index 8ecb679270b97c4b4d86794d992b5141ed423fe9..3efea24f169509e681a9d8872cc45289
          profiler.push("camelActivityUpdate");
          CamelAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/frog/Frog.java b/net/minecraft/world/entity/animal/frog/Frog.java
-index 79e1e1a0664cb08c1263f43b8abc3dae2828863f..08dfb913583247bf421e01888e6d37835a557474 100644
+index a8079e403fd0e9e8641c971a24f3ee4419c9175d..3695dc401968e7dd11f3b819efa9029fd34337fd 100644
 --- a/net/minecraft/world/entity/animal/frog/Frog.java
 +++ b/net/minecraft/world/entity/animal/frog/Frog.java
-@@ -233,8 +233,7 @@ public class Frog extends Animal {
+@@ -232,8 +232,7 @@ public class Frog extends Animal {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("frogBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -247,12 +247,12 @@ index 79e1e1a0664cb08c1263f43b8abc3dae2828863f..08dfb913583247bf421e01888e6d3783
          profiler.push("frogActivityUpdate");
          FrogAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/frog/Tadpole.java b/net/minecraft/world/entity/animal/frog/Tadpole.java
-index 30b538a10497d7808217cdcc161161a0feea505e..823896eee818cb60c9e10a7362cccc76dbbe27c4 100644
+index 17975f8405abb7c62e7a32d86803c99ca5fcba52..3cc29b7995980b40d8a17ac78ec54f025462bbc3 100644
 --- a/net/minecraft/world/entity/animal/frog/Tadpole.java
 +++ b/net/minecraft/world/entity/animal/frog/Tadpole.java
-@@ -123,8 +123,7 @@ public class Tadpole extends AbstractFish {
+@@ -122,8 +122,7 @@ public class Tadpole extends AbstractFish {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("tadpoleBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -261,12 +261,12 @@ index 30b538a10497d7808217cdcc161161a0feea505e..823896eee818cb60c9e10a7362cccc76
          profiler.push("tadpoleActivityUpdate");
          TadpoleAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/goat/Goat.java b/net/minecraft/world/entity/animal/goat/Goat.java
-index b80f77a3b46737a46a053de197832aae35b31d58..505f79eb32ae4257202cc2aa52294b5adabb8e69 100644
+index 41fd3b2bd5aadb30a2af3edc728b4fbe5dec6588..2416c6e7dc4928a057dd5796bea54e601dd6def8 100644
 --- a/net/minecraft/world/entity/animal/goat/Goat.java
 +++ b/net/minecraft/world/entity/animal/goat/Goat.java
-@@ -231,8 +231,7 @@ public class Goat extends Animal {
+@@ -230,8 +230,7 @@ public class Goat extends Animal {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("goatBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -275,12 +275,12 @@ index b80f77a3b46737a46a053de197832aae35b31d58..505f79eb32ae4257202cc2aa52294b5a
          profiler.push("goatActivityUpdate");
          GoatAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/golem/CopperGolem.java b/net/minecraft/world/entity/animal/golem/CopperGolem.java
-index a1efa57441a3390b3606db92ad722a86d61e4768..48d51261bf7ed0c179933382c712d725a707e91f 100644
+index 6888d698f614c869ac29d69fd8ecc01efee10003..6f1308a555247cc634e7383c7692db4f08bf9367 100644
 --- a/net/minecraft/world/entity/animal/golem/CopperGolem.java
 +++ b/net/minecraft/world/entity/animal/golem/CopperGolem.java
-@@ -242,8 +242,7 @@ public class CopperGolem extends AbstractGolem implements ContainerUser, Shearab
+@@ -241,8 +241,7 @@ public class CopperGolem extends AbstractGolem implements ContainerUser, Shearab
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("copperGolemBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -289,12 +289,12 @@ index a1efa57441a3390b3606db92ad722a86d61e4768..48d51261bf7ed0c179933382c712d725
          profiler.push("copperGolemActivityUpdate");
          CopperGolemAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
-index bbfe281086cd5ba23c72525ea32115f6845d3d87..7c0efec625a334887193873e17514c111f18d746 100644
+index 4c9e6934eca4115f0d741a07f86de07e01e136ae..7589c27c8416bab3f1ea9f55eaca0a617f57e624 100644
 --- a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
 +++ b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
-@@ -447,7 +447,7 @@ public class HappyGhast extends Animal {
+@@ -446,7 +446,7 @@ public class HappyGhast extends Animal {
          if (this.isBaby()) {
-             ProfilerFiller profiler = Profiler.get();
+             final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
              profiler.push("happyGhastBrain");
 -            this.getBrain().tick(level, this);
 +            if (this.behaviorTick++ % this.activatedPriority == 0) this.getBrain().tick(level, this); // Plazma - (Pufferfish) Dynamic Activation of the Brain
@@ -302,12 +302,12 @@ index bbfe281086cd5ba23c72525ea32115f6845d3d87..7c0efec625a334887193873e17514c11
              profiler.push("happyGhastActivityUpdate");
              HappyGhastAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/nautilus/Nautilus.java b/net/minecraft/world/entity/animal/nautilus/Nautilus.java
-index a0c281237355b675997fc0f4445ff2bd103cc649..fd20990eebd02178b044ec390f6646bcf6251538 100644
+index 0de004acd0501bf325f9b07986795a51c9922dcd..d84ed9b684278dbb8627786182311f8088c5ad1d 100644
 --- a/net/minecraft/world/entity/animal/nautilus/Nautilus.java
 +++ b/net/minecraft/world/entity/animal/nautilus/Nautilus.java
-@@ -109,7 +109,7 @@ public class Nautilus extends AbstractNautilus {
+@@ -108,7 +108,7 @@ public class Nautilus extends AbstractNautilus {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("nautilusBrain");
 -        this.getBrain().tick(level, this);
 +        if (this.behaviorTick++ % this.activatedPriority == 0) this.getBrain().tick(level, this); // Plazma - (Pufferfish) Dynamic Activation of the Brain
@@ -315,12 +315,12 @@ index a0c281237355b675997fc0f4445ff2bd103cc649..fd20990eebd02178b044ec390f6646bc
          profiler.push("nautilusActivityUpdate");
          NautilusAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java b/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java
-index 9aed9eb7a7c3b3fb653d6fed5f8d79f7c32b2b94..355771496e780330957aad8fdfdc4a43ed2040a1 100644
+index fafee1a06a09fb2c5884539905a093815e4a6e9b..a152026445e58040884ce356a8e424e1228bada7 100644
 --- a/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java
 +++ b/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java
-@@ -102,7 +102,7 @@ public class ZombieNautilus extends AbstractNautilus {
+@@ -101,7 +101,7 @@ public class ZombieNautilus extends AbstractNautilus {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("zombieNautilusBrain");
 -        this.getBrain().tick(level, this);
 +        if (this.behaviorTick++ % this.activatedPriority == 0) this.getBrain().tick(level, this); // Plazma - (Pufferfish) Dynamic Activation of the Brain
@@ -328,12 +328,12 @@ index 9aed9eb7a7c3b3fb653d6fed5f8d79f7c32b2b94..355771496e780330957aad8fdfdc4a43
          profiler.push("zombieNautilusActivityUpdate");
          ZombieNautilusAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/animal/sniffer/Sniffer.java b/net/minecraft/world/entity/animal/sniffer/Sniffer.java
-index 96426d7a2f30e7f06962009f8bf4be6cf62cdd4c..24fe54674b90c256fdc3e42503b9cbea4115d646 100644
+index d94d4e4572be15d84e1ac3d46aed39c5cd21fbe5..51eea52304e52c44142455b595d12bc4eda45d42 100644
 --- a/net/minecraft/world/entity/animal/sniffer/Sniffer.java
 +++ b/net/minecraft/world/entity/animal/sniffer/Sniffer.java
-@@ -497,8 +497,7 @@ public class Sniffer extends Animal {
+@@ -496,8 +496,7 @@ public class Sniffer extends Animal {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("snifferBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -342,12 +342,12 @@ index 96426d7a2f30e7f06962009f8bf4be6cf62cdd4c..24fe54674b90c256fdc3e42503b9cbea
          SnifferAi.updateActivity(this);
          profiler.pop();
 diff --git a/net/minecraft/world/entity/monster/Zoglin.java b/net/minecraft/world/entity/monster/Zoglin.java
-index 782bd4188bf00a04264521f09fbdca3a9c1000a4..1e90d75653db4600f4d4c22982f6f7333e90b46f 100644
+index 4469f71085915835fef76edbf5f515ca16f90b1e..3413277ffc01015333bdfd67e8a6e99b016f04a3 100644
 --- a/net/minecraft/world/entity/monster/Zoglin.java
 +++ b/net/minecraft/world/entity/monster/Zoglin.java
-@@ -279,8 +279,7 @@ public class Zoglin extends Monster implements HoglinBase {
+@@ -278,8 +278,7 @@ public class Zoglin extends Monster implements HoglinBase {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("zoglinBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -356,12 +356,12 @@ index 782bd4188bf00a04264521f09fbdca3a9c1000a4..1e90d75653db4600f4d4c22982f6f733
          this.updateActivity();
      }
 diff --git a/net/minecraft/world/entity/monster/breeze/Breeze.java b/net/minecraft/world/entity/monster/breeze/Breeze.java
-index 1661e8d7a0a546c0f7bfc74425793c3469b28354..7d932c8cce3839f308ac00371d7b0f708e35369a 100644
+index a797a0dfe1d68be4485cc91815faace8c388c7fc..819fefa77cff3112696feda35ad7d40953402e8d 100644
 --- a/net/minecraft/world/entity/monster/breeze/Breeze.java
 +++ b/net/minecraft/world/entity/monster/breeze/Breeze.java
-@@ -300,8 +300,7 @@ public class Breeze extends Monster {
+@@ -299,8 +299,7 @@ public class Breeze extends Monster {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("breezeBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -370,12 +370,12 @@ index 1661e8d7a0a546c0f7bfc74425793c3469b28354..7d932c8cce3839f308ac00371d7b0f70
          BreezeAi.updateActivity(this);
          profiler.pop();
 diff --git a/net/minecraft/world/entity/monster/creaking/Creaking.java b/net/minecraft/world/entity/monster/creaking/Creaking.java
-index 42086ce1142d35a6799e20ca89dab649b71b6bd3..cd2ede039aa399301558467dfa210dc4ec0cd4a8 100644
+index 81c3dfbec5f57915d9eb56d92b992779377cc526..4ea508e92a4828ec90e7db2b14de52fe7c2ad35f 100644
 --- a/net/minecraft/world/entity/monster/creaking/Creaking.java
 +++ b/net/minecraft/world/entity/monster/creaking/Creaking.java
-@@ -239,7 +239,7 @@ public class Creaking extends Monster {
+@@ -238,7 +238,7 @@ public class Creaking extends Monster {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("creakingBrain");
 -        this.getBrain().tick((ServerLevel)this.level(), this);
 +        if (this.behaviorTick++ % this.activatedPriority == 0) this.getBrain().tick((ServerLevel)this.level(), this); // Plazma - (Pufferfish) Dynamic Activation of the Brain
@@ -383,12 +383,12 @@ index 42086ce1142d35a6799e20ca89dab649b71b6bd3..cd2ede039aa399301558467dfa210dc4
          CreakingAi.updateActivity(this);
      }
 diff --git a/net/minecraft/world/entity/monster/hoglin/Hoglin.java b/net/minecraft/world/entity/monster/hoglin/Hoglin.java
-index 1f242320d34a4679b96022be1c72a7c015f63451..15cb1f19b304f0580f947992d2a22e7fe51b97f6 100644
+index ad47f06f5454f6df83522941806a7df75a70accd..f579825f3986e683c1eb13ea8f132201a48da332 100644
 --- a/net/minecraft/world/entity/monster/hoglin/Hoglin.java
 +++ b/net/minecraft/world/entity/monster/hoglin/Hoglin.java
-@@ -207,8 +207,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
+@@ -206,8 +206,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("hoglinBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -397,12 +397,12 @@ index 1f242320d34a4679b96022be1c72a7c015f63451..15cb1f19b304f0580f947992d2a22e7f
          HoglinAi.updateActivity(this);
          if (this.isConverting()) {
 diff --git a/net/minecraft/world/entity/monster/piglin/Piglin.java b/net/minecraft/world/entity/monster/piglin/Piglin.java
-index 860c079013507852aa9d6b0aaeb5970e9d693fcb..87b263fb1d9f7966bba4729e12629e2de8792c04 100644
+index c43743b37137ee5b1ed100598bd947049f2c9c3a..944f9073d622b00d49f6a479d97855e68864fd22 100644
 --- a/net/minecraft/world/entity/monster/piglin/Piglin.java
 +++ b/net/minecraft/world/entity/monster/piglin/Piglin.java
-@@ -330,8 +330,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
+@@ -329,8 +329,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("piglinBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -411,12 +411,12 @@ index 860c079013507852aa9d6b0aaeb5970e9d693fcb..87b263fb1d9f7966bba4729e12629e2d
          PiglinAi.updateActivity(this);
          super.customServerAiStep(level);
 diff --git a/net/minecraft/world/entity/monster/piglin/PiglinBrute.java b/net/minecraft/world/entity/monster/piglin/PiglinBrute.java
-index 34cd7f5b209e466a4bef506a9d796e04fcfe425d..5301ee0cc4d8f16fcbb4d565bcffa3c28f503f77 100644
+index cae268ee8a8c93ea3d314cdbc2535ae2c8ed2c0f..6de93dd8f6b667fa518ac970ca78c9703fe09ebe 100644
 --- a/net/minecraft/world/entity/monster/piglin/PiglinBrute.java
 +++ b/net/minecraft/world/entity/monster/piglin/PiglinBrute.java
-@@ -142,8 +142,7 @@ public class PiglinBrute extends AbstractPiglin {
+@@ -141,8 +141,7 @@ public class PiglinBrute extends AbstractPiglin {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("piglinBruteBrain");
 -        if (getRider() == null || this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -425,12 +425,12 @@ index 34cd7f5b209e466a4bef506a9d796e04fcfe425d..5301ee0cc4d8f16fcbb4d565bcffa3c2
          PiglinBruteAi.updateActivity(this);
          PiglinBruteAi.maybePlayActivitySound(this);
 diff --git a/net/minecraft/world/entity/monster/warden/Warden.java b/net/minecraft/world/entity/monster/warden/Warden.java
-index 9302e5ba66e9cedec25b868ff51954c888b76a22..ea298d6b5361694718a672b8f3dfa608db010dd1 100644
+index 7e94cb49700afd850d80b5a0f8b7b3d43f90ef39..b6a6c2196a1b733203063fd692272e041cefbc74 100644
 --- a/net/minecraft/world/entity/monster/warden/Warden.java
 +++ b/net/minecraft/world/entity/monster/warden/Warden.java
-@@ -314,8 +314,7 @@ public class Warden extends Monster implements VibrationSystem {
+@@ -313,8 +313,7 @@ public class Warden extends Monster implements VibrationSystem {
      protected void customServerAiStep(final ServerLevel level) {
-         ProfilerFiller profiler = Profiler.get();
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
          profiler.push("wardenBrain");
 -        if (getRider() == null || !this.isControllable()) // Purpur - only use brain if no rider
 -        this.getBrain().tick(level, this);
@@ -439,10 +439,10 @@ index 9302e5ba66e9cedec25b868ff51954c888b76a22..ea298d6b5361694718a672b8f3dfa608
          super.customServerAiStep(level);
          if ((this.tickCount + this.getId()) % 120 == 0) {
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index b7d5037ebfd306f37f689df161406a72645d1e9a..71d05a02ef26df1f39fea83675661c896db97920 100644
+index 0efc1b7b1f2ff946a20d968a238a2fec1c88d826..83d3c0bb4807382dcaa0cae1c6e50640d6264384 100644
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -124,6 +124,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -123,6 +123,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
      private long lastRestockGameTime = 0L;
      public int numberOfRestocksToday = 0;
      private long lastRestockCheckDay;
@@ -450,7 +450,7 @@ index b7d5037ebfd306f37f689df161406a72645d1e9a..71d05a02ef26df1f39fea83675661c89
      private static final Brain.Provider<Villager> BRAIN_PROVIDER = Brain.provider(
          List.of(
              SensorType.NEAREST_LIVING_ENTITIES,
-@@ -386,7 +387,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -385,7 +386,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
          } else {
              this.isLobotomized = false;
          }
