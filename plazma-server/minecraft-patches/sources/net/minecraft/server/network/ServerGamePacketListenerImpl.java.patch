@@ -1,0 +1,18 @@
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1792,9 +_,12 @@
+     }
+ 
+     private boolean shouldCheckPlayerMovement(final boolean isFallFlying) {
+-        if (this.isSingleplayerOwner()) {
+-            return false;
+-        }
++        // Plazma start - Add option to disable moved to quickly check for specific players
++        if (
++            (org.plazmamc.plazma.Options.global().player.movedToQuickly.skipSpectator && this.player.isSpectator())
++            || (org.plazmamc.plazma.Options.global().player.movedToQuickly.useBypassPermission && this.player.getBukkitEntity().hasPermission(org.plazmamc.plazma.Options.global().player.movedToQuickly.bypassPermission))
++        ) return false;
++        // Plazma end - Add option to disable moved to quickly check for specific players
+ 
+         if (this.player.isChangingDimension()) {
+             return false;

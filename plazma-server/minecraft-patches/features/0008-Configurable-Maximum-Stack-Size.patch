@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alpha <dev@alpha93.kr>
+Date: Fri, 4 Dec 2026 09:36:22 +0900
+Subject: [PATCH] Configurable Maximum Stack Size
+
+Signed-off-by: Alpha <dev@alpha93.kr>
+
+diff --git a/net/minecraft/core/component/DataComponents.java b/net/minecraft/core/component/DataComponents.java
+index 40591f0806411e6e96116c2ec32b1dcee6185a14..d0c5ddd2f02d9e8a92378565c0bb562c29b286b5 100644
+--- a/net/minecraft/core/component/DataComponents.java
++++ b/net/minecraft/core/component/DataComponents.java
+@@ -115,7 +115,7 @@ public class DataComponents {
+     static final EncoderCache ENCODER_CACHE = new EncoderCache(512);
+     public static final DataComponentType<CustomData> CUSTOM_DATA = register("custom_data", b -> b.persistent(CustomData.CODEC));
+     public static final DataComponentType<Integer> MAX_STACK_SIZE = register(
+-        "max_stack_size", b -> b.persistent(ExtraCodecs.intRange(1, 99)).networkSynchronized(ByteBufCodecs.VAR_INT)
++        "max_stack_size", b -> b.persistent(ExtraCodecs.intRange(1, net.minecraft.world.item.Item.ABSOLUTE_MAX_STACK_SIZE)).networkSynchronized(ByteBufCodecs.VAR_INT) // Plazma - Configurable Maximum Stack Size
+     );
+     public static final DataComponentType<Integer> MAX_DAMAGE = register(
+         "max_damage", b -> b.persistent(ExtraCodecs.POSITIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT)
+diff --git a/net/minecraft/server/commands/item/ItemCommands.java b/net/minecraft/server/commands/item/ItemCommands.java
+index 51f14da4a05d65d242fc32cabd8236498fa5902c..1faabe90e4c0357705cf95d72e4dadad9c0aef71 100644
+--- a/net/minecraft/server/commands/item/ItemCommands.java
++++ b/net/minecraft/server/commands/item/ItemCommands.java
+@@ -159,7 +159,7 @@ public class ItemCommands {
+                                     )
+                                 )
+                                 .then(
+-                                    Commands.argument("count", IntegerArgumentType.integer(1, 99))
++                                    Commands.argument("count", IntegerArgumentType.integer(1, net.minecraft.world.item.Item.ABSOLUTE_MAX_STACK_SIZE)) // Plazma - Configurable Maximum Stack Size
+                                         .executes(
+                                             c -> setItem(
+                                                 c.getSource(),
+diff --git a/net/minecraft/world/item/Item.java b/net/minecraft/world/item/Item.java
+index aef1a9cb52efc2f432f8015f5aef5a76fe1014d5..59fc31f43e3e4f24774326b25c3f71bc7542d376 100644
+--- a/net/minecraft/world/item/Item.java
++++ b/net/minecraft/world/item/Item.java
+@@ -124,7 +124,7 @@ public class Item implements ItemLike, FeatureElement {
+     public static final Identifier BASE_ATTACK_DAMAGE_ID = Identifier.withDefaultNamespace("base_attack_damage");
+     public static final Identifier BASE_ATTACK_SPEED_ID = Identifier.withDefaultNamespace("base_attack_speed");
+     public static final int DEFAULT_MAX_STACK_SIZE = 64;
+-    public static final int ABSOLUTE_MAX_STACK_SIZE = 99;
++    public static final int ABSOLUTE_MAX_STACK_SIZE = org.plazmamc.plazma.Options.MAX_STACK_SIZE; // Plazma - Configurable Maximum Stack Size
+     public static final int MAX_BAR_WIDTH = 13;
+     protected static final int APPROXIMATELY_INFINITE_USE_DURATION = 72000;
+     private final Holder.Reference<Item> builtInRegistryHolder = BuiltInRegistries.ITEM.createIntrusiveHolder(this);
+diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
+index 7f8d25e3a85c2fbacc2071a799f1aa5e267cffc9..a260032d3fcad69880269963c04d33c17e68487e 100644
+--- a/net/minecraft/world/item/ItemStack.java
++++ b/net/minecraft/world/item/ItemStack.java
+@@ -113,7 +113,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+         subCodec -> RecordCodecBuilder.mapCodec(
+             i -> i.group(
+                     Item.CODEC_WITH_BOUND_COMPONENTS.fieldOf("id").forGetter(ItemStack::typeHolder),
+-                    ExtraCodecs.optionalAlwaysPresentFieldOf(ExtraCodecs.intRange(1, 99), "count", 1).forGetter(ItemStack::getCount),
++                    ExtraCodecs.optionalAlwaysPresentFieldOf(ExtraCodecs.intRange(1, Item.ABSOLUTE_MAX_STACK_SIZE), "count", 1).forGetter(ItemStack::getCount), // Plazma - Configurable Maximum Stack Size
+                     DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(s -> s.components.asPatch())
+                 )
+                 .apply(i, ItemStack::new)
+diff --git a/net/minecraft/world/item/ItemStackTemplate.java b/net/minecraft/world/item/ItemStackTemplate.java
+index c5f50a6cc901e4252c2705b5b195787372e325ca..96455e335ee8a344a1cfcc2d3ae2b9d6cfef3853 100644
+--- a/net/minecraft/world/item/ItemStackTemplate.java
++++ b/net/minecraft/world/item/ItemStackTemplate.java
+@@ -21,7 +21,7 @@ public record ItemStackTemplate(Holder<Item> item, @Override int count, DataComp
+     public static final MapCodec<ItemStackTemplate> MAP_CODEC = RecordCodecBuilder.mapCodec(
+         i -> i.group(
+                 Item.CODEC.fieldOf("id").forGetter(ItemStackTemplate::item),
+-                ExtraCodecs.intRange(1, 99).optionalFieldOf("count", 1).forGetter(ItemStackTemplate::count),
++                ExtraCodecs.intRange(1, Item.ABSOLUTE_MAX_STACK_SIZE).optionalFieldOf("count", 1).forGetter(ItemStackTemplate::count), // Plazma - Configurable Maximum Stack Size
+                 DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(ItemStackTemplate::components)
+             )
+             .apply(i, ItemStackTemplate::new)
+diff --git a/net/minecraft/world/item/crafting/TransmuteResult.java b/net/minecraft/world/item/crafting/TransmuteResult.java
+index f246c6cfbd5f7eac5f70d77e952ba9646bb9569f..d2ef9d9fd088fac77267eb21ade38818b52b0a7d 100644
+--- a/net/minecraft/world/item/crafting/TransmuteResult.java
++++ b/net/minecraft/world/item/crafting/TransmuteResult.java
+@@ -17,7 +17,7 @@ public record TransmuteResult(Optional<Holder<Item>> item, int count, DataCompon
+     public static final MapCodec<TransmuteResult> MAP_CODEC = RecordCodecBuilder.mapCodec(
+         i -> i.group(
+                 Item.CODEC.optionalFieldOf("id").forGetter(TransmuteResult::item),
+-                ExtraCodecs.intRange(1, 99).optionalFieldOf("count", 1).forGetter(TransmuteResult::count),
++                ExtraCodecs.intRange(1, Item.ABSOLUTE_MAX_STACK_SIZE).optionalFieldOf("count", 1).forGetter(TransmuteResult::count), // Plazma - Configurable Maximum Stack Size
+                 DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(TransmuteResult::components)
+             )
+             .apply(i, TransmuteResult::new)

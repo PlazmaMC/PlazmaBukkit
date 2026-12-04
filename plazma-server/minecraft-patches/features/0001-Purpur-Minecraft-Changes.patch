@@ -1404,7 +1404,7 @@ index 5dbb2849f32ac3418f8fdf76c04022d7e9dc165b..048bbab91c4614f8935797b389594c1b
              long currTime = System.nanoTime();
  
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index e3285c9b0f62f7b7783ac514e3817b7de76d2e20..4507e56fc05ced5d6a58c40cf389f82d3f4a4481 100644
+index f4b6c5bcaafc4a0da358c27ffcdfd8d8a7fb40cd..130ca4e13ae23e6a7c3b5e149e4a08c35b9a1363 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 @@ -364,6 +364,20 @@ public class ServerGamePacketListenerImpl
@@ -1609,9 +1609,9 @@ index e3285c9b0f62f7b7783ac514e3817b7de76d2e20..4507e56fc05ced5d6a58c40cf389f82d
 +    // Purpur end - Dont run with scissors!
 +
      private boolean shouldCheckPlayerMovement(final boolean isFallFlying) {
-         if (this.isSingleplayerOwner()) {
-             return false;
-@@ -2270,6 +2348,7 @@ public class ServerGamePacketListenerImpl
+         // Plazma start - Add option to disable moved to quickly check for specific players
+         if (
+@@ -2273,6 +2351,7 @@ public class ServerGamePacketListenerImpl
  
                  boolean cancelled;
                  if (hitResult == null || hitResult.getType() != HitResult.Type.BLOCK) {
@@ -1619,7 +1619,7 @@ index e3285c9b0f62f7b7783ac514e3817b7de76d2e20..4507e56fc05ced5d6a58c40cf389f82d
                      org.bukkit.event.player.PlayerInteractEvent event = CraftEventFactory.callPlayerInteractEvent(this.player, Action.RIGHT_CLICK_AIR, itemStack, hand);
                      cancelled = event.useItemInHand() == Event.Result.DENY;
                  } else {
-@@ -2308,7 +2387,7 @@ public class ServerGamePacketListenerImpl
+@@ -2311,7 +2390,7 @@ public class ServerGamePacketListenerImpl
      @Override
      public void handleTeleportToEntityPacket(final ServerboundTeleportToEntityPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
@@ -1628,7 +1628,7 @@ index e3285c9b0f62f7b7783ac514e3817b7de76d2e20..4507e56fc05ced5d6a58c40cf389f82d
              for (ServerLevel level : this.server.getAllLevels()) {
                  Entity entity = packet.getEntity(level);
                  if (entity != null) {
-@@ -2911,6 +2990,7 @@ public class ServerGamePacketListenerImpl
+@@ -2914,6 +2993,7 @@ public class ServerGamePacketListenerImpl
                  ItemStack mainHandItem = this.player.getMainHandItem();
                  if (this.player.isWithinAttackRange(mainHandItem, targetBounds, io.papermc.paper.configuration.GlobalConfiguration.get().misc.clientInteractionLeniencyDistance.or(3.0))) { // Paper - configurable lenience
                      if (!mainHandItem.has(DataComponents.PIERCING_WEAPON)) {
@@ -1636,7 +1636,7 @@ index e3285c9b0f62f7b7783ac514e3817b7de76d2e20..4507e56fc05ced5d6a58c40cf389f82d
                          if (target instanceof ItemEntity
                              || target instanceof ExperienceOrb
                              || target == this.player
-@@ -2968,6 +3048,8 @@ public class ServerGamePacketListenerImpl
+@@ -2971,6 +3051,8 @@ public class ServerGamePacketListenerImpl
                          ServerGamePacketListenerImpl.this.cserver.getPluginManager().callEvent(event);
                          final boolean resendData = event.isCancelled() || !ServerGamePacketListenerImpl.this.player.getItemInHand(hand).is(itemType);
  
@@ -1645,7 +1645,7 @@ index e3285c9b0f62f7b7783ac514e3817b7de76d2e20..4507e56fc05ced5d6a58c40cf389f82d
                          // Entity in bucket - SPIGOT-4048 and SPIGOT-6859
                          if (itemType == Items.WATER_BUCKET && target instanceof net.minecraft.world.entity.Bucketable && target instanceof LivingEntity && resendData) {
                              target.resendPossiblyDesyncedEntityData(ServerGamePacketListenerImpl.this.player); // Paper - The entire mob gets deleted, so resend it
-@@ -3690,7 +3772,7 @@ public class ServerGamePacketListenerImpl
+@@ -3693,7 +3775,7 @@ public class ServerGamePacketListenerImpl
      @Override
      public void handleChangeGameMode(final ServerboundChangeGameModePacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
@@ -2100,7 +2100,7 @@ index ae3c3947e239b46ce47d361d33a41fe88fb730c3..bffd23881a6aaa4e1aaf9437b26fdaed
      }
  
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062db6503463 100644
+index 0951e303bf962ccfee1b8cdd90f1c04a8b4f37fa..a32cb552e66a0d5c736af7d7edf01f3282cef03c 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -167,6 +167,7 @@ public abstract class Entity
@@ -2197,7 +2197,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
      }
  
      public boolean causeFallDamage(final double fallDistance, final float damageModifier, final DamageSource damageSource) {
-@@ -2752,7 +2782,7 @@ public abstract class Entity
+@@ -2753,7 +2783,7 @@ public abstract class Entity
                  output.putBoolean("Bukkit.invisible", this.persistentInvisibility);
              }
              // SPIGOT-6907: re-implement LivingEntity#setMaximumAir()
@@ -2206,7 +2206,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
                  output.putInt("Bukkit.MaxAirSupply", this.getMaxAirSupply());
              }
              output.putInt("Spigot.ticksLived", this.totalEntityAge); // Paper
-@@ -2838,6 +2868,11 @@ public abstract class Entity
+@@ -2839,6 +2869,11 @@ public abstract class Entity
                  output.putBoolean("Paper.FreezeLock", true);
              }
              // Paper end
@@ -2218,7 +2218,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
          } catch (Throwable t) {
              CrashReport report = CrashReport.forThrowable(t, "Saving entity NBT");
              CrashReportCategory category = report.addCategory("Entity being saved");
-@@ -2967,6 +3002,9 @@ public abstract class Entity
+@@ -2968,6 +3003,9 @@ public abstract class Entity
              }
              freezeLocked = input.getBooleanOr("Paper.FreezeLock", false);
              // Paper end
@@ -2228,7 +2228,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
          } catch (Throwable t) {
              CrashReport report = CrashReport.forThrowable(t, "Loading entity NBT");
              CrashReportCategory category = report.addCategory("Entity being loaded");
-@@ -3235,6 +3273,7 @@ public abstract class Entity
+@@ -3236,6 +3274,7 @@ public abstract class Entity
              if (this.isAlive() && this instanceof Leashable leashable) {
                  if (leashable.getLeashHolder() == player) {
                      if (!this.level().isClientSide()) {
@@ -2236,7 +2236,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
                          // Paper start - EntityUnleashEvent
                          if (!org.bukkit.craftbukkit.event.CraftEventFactory.handlePlayerUnleashEntityEvent(
                              leashable, player, hand, !player.hasInfiniteMaterials(), true
-@@ -3523,6 +3562,13 @@ public abstract class Entity
+@@ -3524,6 +3563,13 @@ public abstract class Entity
  
              this.passengers = ImmutableList.copyOf(newPassengers);
          }
@@ -2250,7 +2250,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
      }
  
      // Paper start - Force entity dismount during teleportation
-@@ -3562,6 +3608,14 @@ public abstract class Entity
+@@ -3563,6 +3609,14 @@ public abstract class Entity
              return false;
          }
          // CraftBukkit end
@@ -2265,7 +2265,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
          if (this.passengers.size() == 1 && this.passengers.get(0) == passenger) {
              this.passengers = ImmutableList.of();
          } else {
-@@ -3661,15 +3715,18 @@ public abstract class Entity
+@@ -3662,15 +3716,18 @@ public abstract class Entity
          return Vec3.directionFromRotation(this.getRotationVector());
      }
  
@@ -2285,7 +2285,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
              }
          }
      }
-@@ -4444,7 +4501,7 @@ public abstract class Entity
+@@ -4445,7 +4502,7 @@ public abstract class Entity
      }
  
      public boolean canUsePortal(final boolean ignorePassenger) {
@@ -2294,7 +2294,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
      }
  
      public boolean canTeleport(final Level from, final Level to) {
-@@ -5007,6 +5064,12 @@ public abstract class Entity
+@@ -5008,6 +5065,12 @@ public abstract class Entity
          return Mth.lerp(partial, this.yRotO, this.yRot);
      }
  
@@ -2307,7 +2307,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
      public boolean touchingUnloadedChunk() {
          AABB box = this.getBoundingBox().inflate(1.0);
          int x0 = Mth.floor(box.minX);
-@@ -5323,7 +5386,7 @@ public abstract class Entity
+@@ -5324,7 +5387,7 @@ public abstract class Entity
      }
  
      public float maxUpStep() {
@@ -2316,7 +2316,7 @@ index 6600eb43afdd50e0149c0c961f40f41b55c2e090..6c035ab17a83be8e6ad4191636d3062d
      }
  
      public void onExplosionHit(final @Nullable Entity explosionCausedBy) {
-@@ -5626,4 +5689,44 @@ public abstract class Entity
+@@ -5627,4 +5690,44 @@ public abstract class Entity
          return ((ServerLevel) this.level()).isPositionEntityTicking(this.blockPosition());
      }
      // Paper end
@@ -15886,10 +15886,10 @@ index b7766e7155a6a5345bc4eefcbd05e6848e1bf026..51862ffb746fc064798aa70eed1f4f87
  
      public ItemStack assemble() {
 diff --git a/net/minecraft/world/level/BaseSpawner.java b/net/minecraft/world/level/BaseSpawner.java
-index 56f9c7906761b49c1090bd2489fe111f0d2a4a32..28b677d61c385d771318cfa1e5421e5cee301903 100644
+index b8f1b66dbe34cf4302b8f6b11117b3dfd467f02f..159d7d5c06a08343adb2f51f081ba59c3731d004 100644
 --- a/net/minecraft/world/level/BaseSpawner.java
 +++ b/net/minecraft/world/level/BaseSpawner.java
-@@ -72,6 +72,7 @@ public abstract class BaseSpawner {
+@@ -73,6 +73,7 @@ public abstract class BaseSpawner {
      }
  
      public boolean isNearPlayer(final Level level, final BlockPos pos) {
@@ -17899,7 +17899,7 @@ index 49801f8b037913de5896d4e31a1e36d7ce597875..c333f0ca9c478f8a431fc85c50d6f974
          T value = this.rules.get(gameRule);
          if (value == null) {
 diff --git a/net/minecraft/world/level/levelgen/PhantomSpawner.java b/net/minecraft/world/level/levelgen/PhantomSpawner.java
-index 9900096652c6a3c114b31fb6813a791ba5021db4..ed227f3bcc0a9efe34d8fc32d10d7c7029c3dd5b 100644
+index bcbc8956f63151388f6a8ae6b6dba60639203749..551b0f98963f702e2072aad912a1daa48c73bdd8 100644
 --- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
 +++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
 @@ -38,13 +38,13 @@ public class PhantomSpawner implements CustomSpawner {
@@ -17918,8 +17918,8 @@ index 9900096652c6a3c114b31fb6813a791ba5021db4..ed227f3bcc0a9efe34d8fc32d10d7c70
 +                                    if (difficulty.isHarderThan(random.nextFloat() * (float) level.purpurConfig.phantomSpawnLocalDifficultyChance)) { // Purpur - Add phantom spawning options
                                          ServerStatsCounter stats = player.getStats();
                                          int value = Mth.clamp(stats.getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_REST)), 1, Integer.MAX_VALUE);
-                                         int dayLength = 24000;
-@@ -56,7 +56,7 @@ public class PhantomSpawner implements CustomSpawner {
+                                         //int dayLength = 24000; // Plazma
+@@ -57,7 +57,7 @@ public class PhantomSpawner implements CustomSpawner {
                                              FluidState fluidState = level.getFluidState(spawnPos);
                                              if (NaturalSpawner.isValidEmptySpawnBlock(level, spawnPos, blockState, fluidState, EntityTypes.PHANTOM)) {
                                                  SpawnGroupData groupData = null;

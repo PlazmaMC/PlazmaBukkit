@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
++++ b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+@@ -77,17 +_,20 @@
+     }
+ 
+     private static Aquifer.FluidPicker createFluidPicker(final NoiseGeneratorSettings settings) {
+-        Aquifer.FluidStatus lavaStatus = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
+-        int seaLevel = settings.seaLevel();
+-        Aquifer.FluidStatus seaStatus = new Aquifer.FluidStatus(seaLevel, settings.defaultFluid());
+-        Aquifer.FluidStatus emptyStatus = new Aquifer.FluidStatus(DimensionType.MIN_Y * 2, Blocks.AIR.defaultBlockState());
+-        return (x, y, z) -> {
+-            if (SharedConstants.DEBUG_DISABLE_FLUID_GENERATION) {
+-                return emptyStatus;
+-            } else {
+-                return y < Math.min(-54, seaLevel) ? lavaStatus : seaStatus;
+-            }
+-        };
++        // Plazma start - Configurable lave sea level
++        if (SharedConstants.DEBUG_DISABLE_FLUID_GENERATION) {
++            final Aquifer.FluidStatus emptyStatus = new Aquifer.FluidStatus(DimensionType.MIN_Y * 2, Blocks.AIR.defaultBlockState());
++            return (_, _, _) -> emptyStatus;
++        }
++
++        final int seaLevel = settings.seaLevel();
++        final int lavaLevel = org.plazmamc.plazma.Options.global().server.worldGeneration.lavaSeaLevel;
++        final int min = Math.min(seaLevel, lavaLevel);
++
++        final Aquifer.FluidStatus seaStatus = new Aquifer.FluidStatus(seaLevel, settings.defaultFluid());
++        final Aquifer.FluidStatus lavaStatus = new Aquifer.FluidStatus(lavaLevel, Blocks.LAVA.defaultBlockState());
++        return (_, y, _) -> y < min ? lavaStatus : seaStatus;
++        // Plazma end - Configurable lave sea level
+     }
+ 
+     @Override

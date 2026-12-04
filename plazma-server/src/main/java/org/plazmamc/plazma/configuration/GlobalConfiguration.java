@@ -4,7 +4,8 @@ import io.papermc.paper.configuration.Configuration;
 import io.papermc.paper.configuration.ConfigurationPart;
 import io.papermc.paper.configuration.constraint.Constraints;
 import io.papermc.paper.configuration.type.time.Duration;
-import org.jetbrains.annotations.ApiStatus;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -32,8 +33,8 @@ public class GlobalConfiguration extends ConfigurationPart {
     @Setting(Configuration.VERSION_FIELD)
     public int version = CURRENT_VERSION;
 
-    public Misc misc;
-    public class Misc extends ConfigurationPart {
+    public Miscellaneous misc;
+    public class Miscellaneous extends ConfigurationPart {
         public boolean disableMetricsProfiler = true;
         public Duration specialDatesRefreshRate = Duration.of("1d"); // 1 day
 
@@ -65,6 +66,35 @@ public class GlobalConfiguration extends ConfigurationPart {
         }
     }
 
+    public Player player;
+    public class Player extends ConfigurationPart {
+        public MovedToQuickly movedToQuickly;
+        public class MovedToQuickly extends ConfigurationPart {
+            public boolean skipSpectator = false;
+            public boolean useBypassPermission = false;
+            public String bypassPermission = "plazma.bypass-moved-to-quickly";
+        }
+    }
+
+    public Structure structure;
+    public class Structure extends ConfigurationPart {
+        public NetherPortal netherPortal;
+        public class NetherPortal extends ConfigurationPart {
+            byte minWidth = 2;
+            byte maxWidth = 21;
+            byte minHeight = 3;
+            byte maxHeight = 21;
+
+            @PostProcess
+            private void postProcess() {
+                net.minecraft.world.level.portal.PortalShape.MIN_WIDTH = Math.max(this.minWidth, 1);
+                net.minecraft.world.level.portal.PortalShape.MAX_WIDTH = Math.max(this.maxWidth, net.minecraft.world.level.portal.PortalShape.MIN_WIDTH);
+                net.minecraft.world.level.portal.PortalShape.MIN_HEIGHT = Math.max(this.minHeight, 1);
+                net.minecraft.world.level.portal.PortalShape.MAX_HEIGHT = Math.max(this.maxHeight, net.minecraft.world.level.portal.PortalShape.MIN_HEIGHT);
+            }
+        }
+    }
+
     public Server server;
     public class Server extends ConfigurationPart {
         private static boolean initialized = false;
@@ -76,6 +106,12 @@ public class GlobalConfiguration extends ConfigurationPart {
             void postProcess() {
                 net.minecraft.server.level.ServerChunkCache.asyncMobSpawning = this.mobSpawning;
             }
+        }
+
+        public WorldGeneration worldGeneration;
+        public class WorldGeneration extends ConfigurationPart {
+            public short lavaSeaLevel = -54;
+            public Block lavaSeaBlock = Blocks.LAVA;
         }
 
         @PostProcess

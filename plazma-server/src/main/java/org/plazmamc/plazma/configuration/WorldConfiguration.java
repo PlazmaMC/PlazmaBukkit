@@ -2,10 +2,10 @@ package org.plazmamc.plazma.configuration;
 
 import io.papermc.paper.configuration.Configuration;
 import io.papermc.paper.configuration.ConfigurationPart;
+import io.papermc.paper.configuration.constraint.Constraints;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
 import org.spongepowered.configurate.objectmapping.meta.PostProcess;
@@ -44,6 +44,14 @@ public class WorldConfiguration extends ConfigurationPart {
         public EndCrystal endCrystal;
         public class EndCrystal extends ConfigurationPart {
             public boolean allowEnderDragonRespawn = true;
+        }
+    }
+
+    public Entity entity;
+    public class Entity extends ConfigurationPart {
+        public Phantom phantom;
+        public class Phantom extends ConfigurationPart {
+            public boolean loadChunksToSpawn = true;
         }
     }
 
@@ -95,6 +103,13 @@ public class WorldConfiguration extends ConfigurationPart {
                 if (!config.isDefault()) return;
                 net.minecraft.world.entity.Mob.DEFAULT_ACTIVATED_PRIORITY = this.maxTickFrequency;
             }
+        }
+
+        public SpawnerDeadlockTimer spawnerDeadlockTimer;
+        public class SpawnerDeadlockTimer extends ConfigurationPart {
+            public boolean enabled = true;
+            @Constraints.Min(0)
+            public int timeout = 24000;
         }
     }
 

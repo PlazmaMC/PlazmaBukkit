@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/level/levelgen/PhantomSpawner.java
++++ b/net/minecraft/world/level/levelgen/PhantomSpawner.java
+@@ -47,11 +_,12 @@
+                                     if (difficulty.isHarderThan(random.nextFloat() * 3.0F)) {
+                                         ServerStatsCounter stats = player.getStats();
+                                         int value = Mth.clamp(stats.getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_REST)), 1, Integer.MAX_VALUE);
+-                                        int dayLength = 24000;
++                                        //int dayLength = 24000; // Plazma
+                                         if (random.nextInt(value) >= level.paperConfig().entities.behavior.playerInsomniaStartTicks) { // Paper - Ability to control player's insomnia and phantoms
+                                             BlockPos spawnPos = playerPos.above(20 + random.nextInt(15))
+                                                 .east(-10 + random.nextInt(21))
+                                                 .south(-10 + random.nextInt(21));
++                                            if (!level.plazmaConfig().entity.phantom.loadChunksToSpawn && !level.hasChunkAt(spawnPos)) continue; // Plazma - Do not load chunks to spawn phantoms
+                                             BlockState blockState = level.getBlockState(spawnPos);
+                                             FluidState fluidState = level.getFluidState(spawnPos);
+                                             if (NaturalSpawner.isValidEmptySpawnBlock(level, spawnPos, blockState, fluidState, EntityTypes.PHANTOM)) {

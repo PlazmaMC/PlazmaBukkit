@@ -1,0 +1,80 @@
+--- a/net/minecraft/world/level/portal/PortalShape.java
++++ b/net/minecraft/world/level/portal/PortalShape.java
+@@ -24,10 +_,12 @@
+ import org.jspecify.annotations.Nullable;
+ 
+ public class PortalShape {
+-    private static final int MIN_WIDTH = 2;
+-    public static final int MAX_WIDTH = 21;
+-    private static final int MIN_HEIGHT = 3;
+-    public static final int MAX_HEIGHT = 21;
++    // Plazma start - Configurable Nether Portal Size
++    public static int MIN_WIDTH = 2;
++    public static int MAX_WIDTH = 21;
++    public static int MIN_HEIGHT = 3;
++    public static int MAX_HEIGHT = 21;
++    // Plazma end - Configurable Nether Portal Size
+     public static final Predicate<BlockState> FRAME = state -> state.is(BlockTags.NETHER_PORTAL_FRAME);
+     private static final float SAFE_TRAVEL_MAX_ENTITY_XY = 4.0F;
+     private static final double SAFE_TRAVEL_MAX_VERTICAL_DELTA = 1.0;
+@@ -88,7 +_,7 @@
+     }
+ 
+     private static @Nullable BlockPos calculateBottomLeft(final BlockGetter level, final Direction rightDir, BlockPos pos, final org.bukkit.craftbukkit.util.BlockStateListPopulator blocks) { // CraftBukkit
+-        int minY = Math.max(level.getMinY(), pos.getY() - 21);
++        int minY = Math.max(level.getMinY(), pos.getY() - MAX_HEIGHT); // Plazma - Configurable Nether Portal Size
+ 
+         while (pos.getY() > minY && isEmpty(level.getBlockState(pos.below()))) {
+             pos = pos.below();
+@@ -101,13 +_,13 @@
+ 
+     private static int calculateWidth(final BlockGetter level, final BlockPos bottomLeft, final Direction rightDir, final org.bukkit.craftbukkit.util.BlockStateListPopulator blocks) { // CraftBukkit
+         int width = getDistanceUntilEdgeAboveFrame(level, bottomLeft, rightDir, blocks); // CraftBukkit
+-        return width >= 2 && width <= 21 ? width : 0;
++        return width >= MIN_WIDTH && width <= MAX_WIDTH ? width : 0; // Plazma - Configurable Nether Portal Size
+     }
+ 
+     private static int getDistanceUntilEdgeAboveFrame(final BlockGetter level, final BlockPos pos, final Direction direction, final org.bukkit.craftbukkit.util.BlockStateListPopulator blocks) { // CraftBukkit
+         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+ 
+-        for (int width = 0; width <= 21; width++) {
++        for (int width = 0; width <= MAX_WIDTH; width++) { // Plazma - Configurable Nether Portal Size
+             blockPos.set(pos).move(direction, width);
+             BlockState blockState = level.getBlockState(blockPos);
+             if (!isEmpty(blockState)) {
+@@ -133,7 +_,7 @@
+     ) {
+         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+         int height = getDistanceUntilTop(level, bottomLeft, rightDir, pos, width, portalBlockCount, blocks); // CraftBukkit
+-        return height >= 3 && height <= 21 && hasTopFrame(level, bottomLeft, rightDir, pos, width, height, blocks) ? height : 0; // CraftBukkit
++        return height >= MIN_HEIGHT && height <= MAX_HEIGHT && hasTopFrame(level, bottomLeft, rightDir, pos, width, height, blocks) ? height : 0; // CraftBukkit // Plazma - Configurable Nether Portal Size
+     }
+ 
+     private static boolean hasTopFrame(
+@@ -158,7 +_,7 @@
+         final int width,
+         final MutableInt portalBlockCount, final org.bukkit.craftbukkit.util.BlockStateListPopulator blocks // CraftBukkit
+     ) {
+-        for (int height = 0; height < 21; height++) {
++        for (int height = 0; height < MAX_HEIGHT; height++) { // Plazma - Configurable Nether Portal Size
+             pos.set(bottomLeft).move(Direction.UP, height).move(rightDir, -1);
+             if (!FRAME.test(level.getBlockState(pos))) {
+                 return height;
+@@ -186,7 +_,7 @@
+             // CraftBukkit end
+         }
+ 
+-        return 21;
++        return MAX_HEIGHT; // Plazma - Configurable Nether Portal Size
+     }
+ 
+     private static boolean isEmpty(final BlockState state) {
+@@ -194,7 +_,7 @@
+     }
+ 
+     public boolean isValid() {
+-        return this.width >= 2 && this.width <= 21 && this.height >= 3 && this.height <= 21;
++        return this.width >= MIN_WIDTH && this.width <= MAX_WIDTH && this.height >= MIN_HEIGHT && this.height <= MAX_HEIGHT; // Plazma - Configurable Nether Portal Size
+     }
+ 
+     // CraftBukkit start - return boolean, add entity

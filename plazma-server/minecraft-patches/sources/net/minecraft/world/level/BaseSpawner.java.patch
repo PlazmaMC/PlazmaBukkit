@@ -1,0 +1,42 @@
+--- a/net/minecraft/world/level/BaseSpawner.java
++++ b/net/minecraft/world/level/BaseSpawner.java
+@@ -60,6 +_,7 @@
+     public int requiredPlayerRange = 16;
+     public int spawnRange = 4;
+     private int tickDelay = 0; // Paper - Configurable mob spawner tick rate
++    private int blockExistsTick = 0; // Plazma - Spawner deadlock timer
+ 
+     public void setEntityId(final EntityType<?> type, final @Nullable Level level, final RandomSource random, final BlockPos pos) {
+         this.getOrCreateNextSpawnData(level, random, pos).getEntityToSpawn().putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+@@ -95,6 +_,15 @@
+     }
+ 
+     public void serverTick(final ServerLevel level, final BlockPos pos) {
++        // Plazma start - Spawner deadlock timer
++        if (level.plazmaConfig().entities.spawnerDeadlockTimer.enabled) {
++            if (++blockExistsTick > level.plazmaConfig().entities.spawnerDeadlockTimer.timeout) {
++                blockExistsTick = -1;
++            }
++
++            if (blockExistsTick == -1 && level.getBestNeighborSignal(pos) > 0) return;
++        }
++        // Plazma end - Spawner deadlock timer
+         if (spawnCount <= 0 || maxNearbyEntities <= 0) return; // Paper - Ignore impossible spawn tick
+         // Paper start - Configurable mob spawner tick rate
+         if (spawnDelay > 0 && --tickDelay > 0) return;
+@@ -260,6 +_,7 @@
+         this.requiredPlayerRange = input.getIntOr("RequiredPlayerRange", 16);
+         this.spawnRange = input.getIntOr("SpawnRange", 4);
+         this.displayEntity = null;
++        this.blockExistsTick = input.getIntOr("Plazma.SpawnerTicks", 0); // Plazma - Spawner deadlock timer
+     }
+ 
+     public void save(final ValueOutput output) {
+@@ -282,6 +_,7 @@
+         output.putShort("SpawnRange", (short)this.spawnRange);
+         output.storeNullable("SpawnData", SpawnData.CODEC, this.nextSpawnData);
+         output.store("SpawnPotentials", SpawnData.LIST_CODEC, this.spawnPotentials);
++        output.putInt("Plazma.SpawnerTicks", this.blockExistsTick); // Plazma - Spawner deadlock timer
+     }
+ 
+     public @Nullable Entity getOrCreateDisplayEntity(final Level level, final BlockPos pos) {
