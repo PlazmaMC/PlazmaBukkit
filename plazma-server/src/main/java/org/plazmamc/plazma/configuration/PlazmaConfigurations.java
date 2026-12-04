@@ -8,11 +8,18 @@ import io.papermc.paper.configuration.mapping.InnerClassFieldDiscoverer;
 import io.papermc.paper.configuration.serializer.ComponentSerializer;
 import io.papermc.paper.configuration.serializer.EnumValueSerializer;
 import io.papermc.paper.configuration.serializer.IdentifierSerializer;
+import io.papermc.paper.configuration.serializer.NbtPathSerializer;
 import io.papermc.paper.configuration.serializer.collection.TableSerializer;
 import io.papermc.paper.configuration.serializer.collection.map.FastutilMapSerializer;
 import io.papermc.paper.configuration.serializer.collection.map.MapSerializer;
 import io.papermc.paper.configuration.serializer.registry.RegistryHolderSerializer;
 import io.papermc.paper.configuration.serializer.registry.RegistryValueSerializer;
+import io.papermc.paper.configuration.type.BooleanOrDefault;
+import io.papermc.paper.configuration.type.number.DoubleOr;
+import io.papermc.paper.configuration.type.number.IntOr;
+import io.papermc.paper.configuration.type.time.DateTimeFormatterOrDefault;
+import io.papermc.paper.configuration.type.time.Duration;
+import io.papermc.paper.configuration.type.time.DurationOrDisabled;
 import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -100,6 +107,15 @@ public class PlazmaConfigurations extends Configurations<GlobalConfiguration, Wo
             .register(new EnumValueSerializer())
             .register(new ComponentSerializer())
             .register(IdentifierSerializer.INSTANCE)
+            .register(IntOr.Default.SERIALIZER)
+            .register(IntOr.Disabled.SERIALIZER)
+            .register(DoubleOr.Default.SERIALIZER)
+            .register(DoubleOr.Disabled.SERIALIZER)
+            .register(BooleanOrDefault.SERIALIZER)
+            .register(Duration.SERIALIZER)
+            .register(DurationOrDisabled.SERIALIZER)
+            .register(NbtPathSerializer.SERIALIZER)
+            .register(DateTimeFormatterOrDefault.class, DateTimeFormatterOrDefault.SERIALIZER)
         );
     }
 

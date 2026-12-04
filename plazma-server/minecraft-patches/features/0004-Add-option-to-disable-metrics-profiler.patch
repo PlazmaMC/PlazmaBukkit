@@ -1539,15 +1539,16 @@ index 7bf9e93692debcef511bfa316aeef32ae8a7d3b7..9a0882cc1c0d116399321509121247a9
          profiler.popPush("run");
 diff --git a/org/plazmamc/plazma/internal/patches/minecraft/profiling/MetricsProfilerHolder.java b/org/plazmamc/plazma/internal/patches/minecraft/profiling/MetricsProfilerHolder.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a05909143f8dbdeea463d418f7efbd195473758
+index 0000000000000000000000000000000000000000..5620869064cb883070e02687bc0de44a5b2e908e
 --- /dev/null
 +++ b/org/plazmamc/plazma/internal/patches/minecraft/profiling/MetricsProfilerHolder.java
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,84 @@
 +package org.plazmamc.plazma.internal.patches.minecraft.profiling;
 +
 +import it.unimi.dsi.fastutil.Pair;
 +import net.minecraft.server.MinecraftServer;
 +import net.minecraft.util.Util;
++import net.minecraft.util.profiling.InactiveProfiler;
 +import net.minecraft.util.profiling.ProfileResults;
 +import net.minecraft.util.profiling.ProfilerFiller;
 +import net.minecraft.util.profiling.SingleTickProfiler;
@@ -1557,11 +1558,14 @@ index 0000000000000000000000000000000000000000..2a05909143f8dbdeea463d418f7efbd1
 +import net.minecraft.util.profiling.metrics.profiling.ServerMetricsSamplersProvider;
 +import net.minecraft.util.profiling.metrics.storage.MetricsPersister;
 +import org.jetbrains.annotations.Contract;
++import org.jspecify.annotations.NullMarked;
 +import org.jspecify.annotations.Nullable;
++import org.plazmamc.plazma.configuration.GlobalConfiguration;
 +
 +import java.nio.file.Path;
 +import java.util.function.Consumer;
 +
++@NullMarked
 +public final class MetricsProfilerHolder {
 +
 +    private MetricsRecorder metricsRecorder = InactiveMetricsRecorder.INSTANCE;
@@ -1572,9 +1576,10 @@ index 0000000000000000000000000000000000000000..2a05909143f8dbdeea463d418f7efbd1
 +    }
 +
 +    public ProfilerFiller createProfiler(final MinecraftServer server, final Consumer<Path> saveDebugReport) {
-+        if (org.plazmamc.plazma.Options.global().misc.disableMetricsProfiler) return net.minecraft.util.profiling.InactiveProfiler.INSTANCE; // Plazma - disable metrics profiler
++        if (GlobalConfiguration.get().misc.disableMetricsProfiler) return InactiveProfiler.INSTANCE; // Plazma - disable metrics profiler
 +        if (this.callbacks != null) {
-+            final Pair<Consumer<ProfileResults>, Consumer<Path>> callbacks = this.callbacks;
++            final Consumer<ProfileResults> onMetricsRecordingStopped = this.callbacks.first();
++            final Consumer<Path> onMetricsRecordingFinished = this.callbacks.second();
 +            this.metricsRecorder = ActiveMetricsRecorder.createStarted(
 +                new ServerMetricsSamplersProvider(Util.timeSource(), server.isDedicatedServer()),
 +                Util.timeSource(),
@@ -1582,11 +1587,11 @@ index 0000000000000000000000000000000000000000..2a05909143f8dbdeea463d418f7efbd1
 +                new MetricsPersister("server"),
 +                report -> {
 +                    this.stopRecordingMetrics();
-+                    this.callbacks.left().accept(report);
++                    onMetricsRecordingStopped.accept(report);
 +                },
 +                reportPath -> {
 +                    server.executeBlocking(() -> saveDebugReport.accept(reportPath.resolve("server")));
-+                    this.callbacks.right().accept(reportPath);
++                    onMetricsRecordingFinished.accept(reportPath);
 +                }
 +            );
 +            this.callbacks = null;
@@ -1624,39 +1629,46 @@ index 0000000000000000000000000000000000000000..2a05909143f8dbdeea463d418f7efbd1
 +}
 diff --git a/org/plazmamc/plazma/internal/patches/minecraft/profiling/TimeProfilerHolder.java b/org/plazmamc/plazma/internal/patches/minecraft/profiling/TimeProfilerHolder.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..74317b884db359fd18881f0ed7926415bfea7d29
+index 0000000000000000000000000000000000000000..d36bc25d2537ebcac6011d833c0a6d042a12f5f1
 --- /dev/null
 +++ b/org/plazmamc/plazma/internal/patches/minecraft/profiling/TimeProfilerHolder.java
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,95 @@
 +package org.plazmamc.plazma.internal.patches.minecraft.profiling;
 +
++import it.unimi.dsi.fastutil.Pair;
 +import net.minecraft.server.MinecraftServer;
 +import net.minecraft.util.Util;
 +import net.minecraft.util.profiling.EmptyProfileResults;
 +import net.minecraft.util.profiling.ProfileResults;
 +import net.minecraft.util.profiling.ResultField;
++import org.jetbrains.annotations.Contract;
++import org.jetbrains.annotations.Unmodifiable;
++import org.jspecify.annotations.NullMarked;
 +import org.jspecify.annotations.Nullable;
 +
 +import java.nio.file.Path;
 +import java.util.Collections;
 +import java.util.List;
 +
++@NullMarked
 +public final class TimeProfilerHolder {
 +
-+    private @Nullable TimeProfiler debugCommandProfiler;
++    private @Nullable Pair<Long, Integer> debugCommandProfiler;
 +    private boolean debugCommandProfilerDelayStart;
 +
 +    public void tickTimeProfiler(final MinecraftServer server) {
 +        if (this.debugCommandProfilerDelayStart) {
 +            this.debugCommandProfilerDelayStart = false;
-+            this.debugCommandProfiler = new TimeProfiler(Util.getNanos(), server.getTickCount());
++            this.debugCommandProfiler = Pair.of(Util.getNanos(), server.getTickCount());
 +        }
 +    }
 +
++    @Contract(pure = true)
 +    public boolean isTimeProfilerRunning() {
 +        return this.debugCommandProfilerDelayStart || this.debugCommandProfiler != null;
 +    }
 +
++    @Contract(mutates = "this")
 +    public void startTimeProfiler() {
 +        this.debugCommandProfilerDelayStart = true;
 +    }
@@ -1666,57 +1678,52 @@ index 0000000000000000000000000000000000000000..74317b884db359fd18881f0ed7926415
 +            return EmptyProfileResults.EMPTY;
 +        }
 +
-+        ProfileResults results = this.debugCommandProfiler.stop(Util.getNanos(), server.getTickCount());
++        final ProfileResults results = new Result(this.debugCommandProfiler.first(), Util.getNanos(), this.debugCommandProfiler.second(), server.getTickCount());
 +        this.debugCommandProfiler = null;
 +        return results;
 +    }
 +
-+    private final static class TimeProfiler {
-+        private final long startNanos;
-+        private final int startTick;
-+
-+        private TimeProfiler(final long startNanos, final int startTick) {
-+            this.startNanos = startNanos;
-+            this.startTick = startTick;
++    private record Result(long startTimeNano, long endTimeNano, int startTimeTicks, int endTimeTicks) implements ProfileResults {
++        @Contract(pure = true)
++        @Override
++        public @Unmodifiable List<ResultField> getTimes(final String path) {
++            return Collections.emptyList();
 +        }
 +
-+        private ProfileResults stop(final long stopNanos, final int stopTick) {
-+            return new ProfileResults() {
-+                @Override
-+                public List<ResultField> getTimes(final String path) {
-+                    return Collections.emptyList();
-+                }
++        @Contract(pure = true)
++        @Override
++        public boolean saveResults(final Path file) {
++            return false;
++        }
 +
-+                @Override
-+                public boolean saveResults(final Path file) {
-+                    return false;
-+                }
++        @Contract(pure = true)
++        @Override
++        public long getStartTimeNano() {
++            return this.startTimeNano;
++        }
 +
-+                @Override
-+                public long getStartTimeNano() {
-+                    return TimeProfiler.this.startNanos;
-+                }
++        @Contract(pure = true)
++        @Override
++        public int getStartTimeTicks() {
++            return this.startTimeTicks;
++        }
 +
-+                @Override
-+                public int getStartTimeTicks() {
-+                    return TimeProfiler.this.startTick;
-+                }
++        @Contract(pure = true)
++        @Override
++        public long getEndTimeNano() {
++            return this.endTimeNano;
++        }
 +
-+                @Override
-+                public long getEndTimeNano() {
-+                    return stopNanos;
-+                }
++        @Contract(pure = true)
++        @Override
++        public int getEndTimeTicks() {
++            return this.endTimeTicks;
++        }
 +
-+                @Override
-+                public int getEndTimeTicks() {
-+                    return stopTick;
-+                }
-+
-+                @Override
-+                public String getProfilerResults() {
-+                    return "";
-+                }
-+            };
++        @Contract(pure = true)
++        @Override
++        public String getProfilerResults() {
++            return "";
 +        }
 +    }
 +
