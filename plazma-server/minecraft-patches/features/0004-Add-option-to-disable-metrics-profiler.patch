@@ -47,10 +47,10 @@ index 6d0c05c6558e94730d6acfeb766dbf30259d5082..a0a93991429d2447cebaa16f859873ce
                  config.accept(executionContext);
                  executionContext.runCommandQueue();
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76283c7555 100644
+index 6b88c869ac4e2736c6e7ca1528efdcfe4141392b..77b363c2debac4a4867b7e9bc6a37ce0b4850e40 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -216,12 +216,16 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -219,12 +219,16 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      public final io.papermc.paper.world.MapDataCache mapDataCache = new io.papermc.paper.world.MapDataCache(this); // Paper - Unload unused map data
      private final List<Runnable> tickables = Lists.newArrayList();
      // Paper - per-level GameRules
@@ -67,7 +67,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
      private ServerConnectionListener connection;
      // Paper - per world load listener - moved LevelLoadListener to ServerLevel
      private @Nullable ServerStatus status;
-@@ -1004,9 +1008,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1007,9 +1011,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          org.spigotmc.WatchdogThread.doStop(); // Paper - Improved watchdog support
          // CraftBukkit end
          this.packetProcessor.close();
@@ -78,7 +78,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
  
          LOGGER.info("Stopping server");
          Commands.COMMAND_SENDING_POOL.shutdownNow(); // Paper - Perf: Async command map building; Shutdown and don't bother finishing
-@@ -1172,7 +1174,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1175,7 +1177,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
          // note: To avoid possibly spinning forever, only execute tasks that are roughly available at the beginning
          //       of this call. Packet processing and chunk system tasks are possibly always being queued.
@@ -87,7 +87,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          profiler.push("moonrise:run_all_tasks");
  
          profiler.push("moonrise:run_all_server");
-@@ -1218,7 +1220,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1221,7 +1223,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
  
      private void recordTaskExecutionTimeWhileWaiting() {
@@ -96,7 +96,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
  
          profiler.push("moonrise:execute_tasks_until_tick");
          this.waitingForNextTick = true;
-@@ -1349,16 +1351,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1352,16 +1354,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
                  // Paper end - improve tick loop
  
                  boolean sprinting = thisTickNanos == 0L;
@@ -115,7 +115,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
                      profiler.push("nextTickWait");
                      this.mayHaveDelayedTasks = true;
                      this.delayedTasksMaxNextTickTimeNanos = Math.max(Util.getNanos() + thisTickNanos, this.nextTickTimeNanos);
-@@ -1542,7 +1541,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1545,7 +1544,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
      @Override
      protected void doRunTask(final TickTask task) {
@@ -124,7 +124,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          super.doRunTask(task);
      }
  
-@@ -1641,7 +1640,8 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1644,7 +1643,8 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          if (playerSaveInterval < 0) {
              playerSaveInterval = this.autosavePeriod;
          }
@@ -134,7 +134,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          final boolean fullSave = this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0;
          try {
              this.isSaving = true;
-@@ -1659,10 +1659,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1662,10 +1662,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          } finally {
              this.isSaving = false;
          }
@@ -146,7 +146,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          this.server.spark.executeMainThreadTasks(); // Paper - spark
          // Paper start - Server Tick Events
          long endTime = System.nanoTime();
-@@ -1682,7 +1681,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1685,7 +1684,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
  
      protected void processPacketsAndTick(final boolean sprinting) {
@@ -155,7 +155,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          profiler.push("tick");
          this.tickFrame.start();
          // Paper - improve tick loop - moved into runAllTasksAtTickStart
-@@ -1703,7 +1702,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1706,7 +1705,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      private void autoSave() {
          this.ticksUntilAutosave = this.autosavePeriod; // CraftBukkit
          LOGGER.debug("Autosave started");
@@ -164,7 +164,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          profiler.push("save");
          this.saveEverything(true, false, false);
          profiler.pop();
-@@ -1774,7 +1773,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1777,7 +1776,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      public final io.papermc.paper.threadedregions.EntityScheduler.EntitySchedulerTickList entitySchedulerTickList = new io.papermc.paper.threadedregions.EntityScheduler.EntitySchedulerTickList(); // Paper - optimise Folia entity scheduler
  
      protected void tickChildren(final BooleanSupplier haveTime) {
@@ -173,7 +173,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          this.getPlayerList().getPlayers().forEach(playerx -> playerx.connection.suspendFlushing());
          this.server.getScheduler().mainThreadHeartbeat(); // CraftBukkit
          // Paper start - optimise Folia entity scheduler
-@@ -1888,7 +1887,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1891,7 +1890,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
  
      public void forceGameTimeSynchronization() {
@@ -182,7 +182,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          profiler.push("timeSync");
          // Paper start - per-world time
          for (ServerLevel level : this.getAllLevels()) {
-@@ -2747,6 +2746,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2750,6 +2749,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      // CraftBukkit end
  
      private ProfilerFiller createProfiler() {
@@ -190,7 +190,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
          if (this.willStartRecordingMetrics) {
              this.metricsRecorder = ActiveMetricsRecorder.createStarted(
                  new ServerMetricsSamplersProvider(Util.timeSource(), this.isDedicatedServer()),
-@@ -2764,12 +2764,15 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2767,12 +2767,15 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
  
          this.metricsRecorder.startTick();
          return SingleTickProfiler.decorateFiller(this.metricsRecorder.getProfiler(), SingleTickProfiler.createTickProfiler("Server"));
@@ -207,7 +207,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
      public boolean isRecordingMetrics() {
          return this.metricsRecorder.isRecording();
      }
-@@ -2794,6 +2797,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2797,6 +2800,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      public void cancelRecordingMetrics() {
          this.metricsRecorder.cancel();
      }
@@ -215,7 +215,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
  
      public Path getWorldPath(final LevelResource resource) {
          return this.storageSource.getLevelPath(resource);
-@@ -2850,6 +2854,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2853,6 +2857,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          return this.isSaving;
      }
  
@@ -223,7 +223,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
      public boolean isTimeProfilerRunning() {
          return this.debugCommandProfilerDelayStart || this.debugCommandProfiler != null;
      }
-@@ -2867,6 +2872,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2870,6 +2875,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          this.debugCommandProfiler = null;
          return results;
      }
@@ -231,7 +231,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
  
      public int getMaxChainedNeighborUpdates() {
          return 1000000;
-@@ -3087,6 +3093,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -3090,6 +3096,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      public record ServerResourcePackInfo(UUID id, String url, String hash, boolean isRequired, @Nullable Component prompt) {
      }
  
@@ -239,7 +239,7 @@ index 02817a0ab36d0891c293b6de351690e3e04f97d3..3350ffb3597f18fb0b43924e4bd38f76
      private static class TimeProfiler {
          private final long startNanos;
          private final int startTick;
-@@ -3135,6 +3142,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -3138,6 +3145,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              };
          }
      }
@@ -1466,7 +1466,7 @@ index 3536bc2287ab5b285790dc496836cf43020b698c..68db5a4cb580d79f7edda712d03c7221
                  return this.task
                      .doWork(context, this, cache, chunk)
 diff --git a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
-index 8edc1e3c510d8c6fb975f34ead2dcf2349a41edf..c80824358abeeff4e062e97ed35cc99ade5997e6 100644
+index adfa010a8c2b5edc13234b95b77d30148ee4f2cd..ebcf3161a0c2d958479dc51e8071115a16d496f5 100644
 --- a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
 +++ b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
 @@ -25,7 +25,6 @@ import net.minecraft.server.level.WorldGenRegion;
