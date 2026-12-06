@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alpha <dev@alpha93.kr>
+Date: Sun, 6 Dec 2026 17:14:09 +0900
+Subject: [PATCH] Post-configuration source file patches
+
+Signed-off-by: Alpha <dev@alpha93.kr>
+
+diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
+index 8e07c7857b7d19bbb2d71474211cf42f8b00e411..3e9d9a2e478c3f02198528a0d6dd8202c4171f43 100644
+--- a/net/minecraft/world/entity/Mob.java
++++ b/net/minecraft/world/entity/Mob.java
+@@ -850,10 +850,14 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+         }
+         // Paper end - Allow nerfed mobs to jump and float
+         final ProfilerFiller profiler = ProfilerFiller.get(); // Plazma - Optimize Mojang Profiler
+-        profiler.push("sensing");
+-        this.sensing.tick();
+-        profiler.pop();
+         int idBasedTickCount = this.tickCount + this.getId();
++        // Plazma start - Configurable entity sensor tick
++        if (idBasedTickCount % this.level().plazmaConfig().entities.ticking.get(this.getType()).sensing == 0) {
++            profiler.push("sensing");
++            this.sensing.tick();
++            profiler.pop();
++        }
++        // Plazma end - Configurable entity sensor tick
+         if (idBasedTickCount % 2 != 0 && this.tickCount > 1) {
+             profiler.push("targetSelector");
+             this.targetSelector.tickRunningGoals(false);

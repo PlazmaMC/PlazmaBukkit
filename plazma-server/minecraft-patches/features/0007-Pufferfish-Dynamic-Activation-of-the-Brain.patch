@@ -22,26 +22,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 Signed-off-by: Alpha <dev@alpha93.kr>
 
 diff --git a/io/papermc/paper/entity/activation/ActivationRange.java b/io/papermc/paper/entity/activation/ActivationRange.java
-index 829f7685904fd741e00403647ae76d32275c34a3..1a59ffee90c183406f07c3c4d78dda3770db1471 100644
+index 829f7685904fd741e00403647ae76d32275c34a3..83b9ab4a1573f98ccfb4a9ee84da6b4026db99ac 100644
 --- a/io/papermc/paper/entity/activation/ActivationRange.java
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -166,6 +166,25 @@ public final class ActivationRange {
+@@ -166,6 +166,24 @@ public final class ActivationRange {
                  }
  
                  ActivationRange.activateEntity(entity);
 +
 +                // Plazma start - (Pufferfish) Dynamic Activation of the Brain
 +                if (entity instanceof Mob mob) {
-+                    if (mob.getType().enableDAB && mob.level().plazmaConfig().entities.dab.enabled
-+                        && (!mob.isInWater() || !mob.level().plazmaConfig().entities.dab.disableInWater || !mob.is(net.minecraft.tags.EntityTypeTags.CAN_BREATHE_UNDER_WATER))
-+                    ) {
++                    final var dab = mob.level().plazmaConfig().entities.dab.get(mob.getType());
++                    if (dab.enabled && (!mob.isInWater() || !dab.disableInWater || !mob.is(net.minecraft.tags.EntityTypeTags.CAN_BREATHE_UNDER_WATER))) {
 +                        if (!mob.activatedPriorityReset) {
 +                            mob.activatedPriorityReset = true;
-+                            mob.activatedPriority = mob.level().plazmaConfig().entities.dab.maxTickFrequency;
++                            mob.activatedPriority = dab.maxTickFrequency;
 +                        }
 +                        final int squaredDistance = (int) mob.distanceToSqr(player);
-+                        mob.activatedPriority = squaredDistance > mob.level().plazmaConfig().entities.dab.startDistanceSquared
-+                            ? (byte) Math.clamp(squaredDistance >> mob.level().plazmaConfig().entities.dab.distanceModifier, 1, mob.activatedPriority)
++                        mob.activatedPriority = squaredDistance > dab.startDistanceSquared
++                            ? (byte) Math.clamp(squaredDistance >> dab.distanceModifier, 1, mob.activatedPriority)
 +                            : 1;
 +                    } else {
 +                        mob.activatedPriority = 1;
@@ -64,31 +63,19 @@ index bcbadd77d8da9f04561c788ff4232db5234491dc..8a8540b309891b96743b5cfc20f6987f
                              if (!tickRateManager.isEntityFrozen(entity)) {
                                  profiler.push("checkDespawn");
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 93e4075ff7de3cfdd019fa1c0ea671c93f7758f2..b09b8f1aa7e593860c4fb8116b0e907337e67245 100644
+index 93e4075ff7de3cfdd019fa1c0ea671c93f7758f2..dd611406fa223d97e9028be2f36345aebd3b5e47 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -591,6 +591,7 @@ public abstract class Entity
          this.position = Vec3.ZERO;
          this.blockPosition = BlockPos.ZERO;
          this.chunkPosition = ChunkPos.ZERO;
-+        if (this instanceof Mob mob) mob.activatedPriority = level == null ? Mob.DEFAULT_ACTIVATED_PRIORITY : level.plazmaConfig().entities.dab.maxTickFrequency; // Plazma - (Pufferfish) Dynamic Activation of the Brain
++        if (this instanceof Mob mob) mob.activatedPriority = level == null ? Mob.DEFAULT_ACTIVATED_PRIORITY : level.plazmaConfig().entities.dab.get(type).maxTickFrequency; // Plazma - (Pufferfish) Dynamic Activation of the Brain
          // Paper start - EAR 2
          if (level != null) {
              this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.spigotConfig);
-diff --git a/net/minecraft/world/entity/EntityType.java b/net/minecraft/world/entity/EntityType.java
-index 0a66ccd39bd3fe3799251d8716f676b3ee243f25..d48ca82c2ccc13506504b05f2333934ad4fbccaa 100644
---- a/net/minecraft/world/entity/EntityType.java
-+++ b/net/minecraft/world/entity/EntityType.java
-@@ -75,6 +75,7 @@ public class EntityType<T extends Entity> implements EntityTypeTest<Entity, T>,
-     private final FeatureFlagSet requiredFeatures;
-     private final boolean allowedInPeaceful;
-     private final boolean trackDeltas;
-+    public boolean enableDAB = false; // Plazma - (Pufferfish) Dynamic Activation of the Brain
- 
-     // Purpur start - PlayerSetSpawnerTypeWithEggEvent
-     public static EntityType<?> getFromBukkitType(org.bukkit.entity.EntityType bukkitType) {
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 8e07c7857b7d19bbb2d71474211cf42f8b00e411..e150724dc14f32c1d2413398252f7f93a78723d7 100644
+index 3e9d9a2e478c3f02198528a0d6dd8202c4171f43..a1a6795bd1db89f71d464e031c1c6f0f8fd3e5fb 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
 @@ -142,6 +142,12 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
@@ -109,7 +96,7 @@ index 8e07c7857b7d19bbb2d71474211cf42f8b00e411..e150724dc14f32c1d2413398252f7f93
          if (!this.aware) return; // Paper - Do not tick AI for inactive unaware mobs
          final boolean isThrottled = this.level().paperConfig().entities.behavior.inactiveMobGoalSelectorThrottleRate.enabled() && inactiveTickDisableCounter++ % this.level().paperConfig().entities.behavior.inactiveMobGoalSelectorThrottleRate.intValue() != 0; // Paper - Throttle inactive goal selector ticking
 -        if (this.goalSelector.inactiveTick() && !isThrottled) {
-+        final boolean dabEnabled = this.level().plazmaConfig().entities.dab.enabled && this.getType().enableDAB; // Plazma - (Pufferfish) Dynamic Activation of the Brain
++        final boolean dabEnabled = this.level().plazmaConfig().entities.dab.get(this.getType()).enabled; // Plazma - (Pufferfish) Dynamic Activation of the Brain
 +        if (this.goalSelector.inactiveTick(dabEnabled, true, this.activatedPriority) && !isThrottled) { // Plazma - (Pufferfish) Dynamic Activation of the Brain
              this.goalSelector.tick();
          }
@@ -118,11 +105,11 @@ index 8e07c7857b7d19bbb2d71474211cf42f8b00e411..e150724dc14f32c1d2413398252f7f93
              this.targetSelector.tick();
          }
      }
-@@ -854,19 +861,20 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
-         this.sensing.tick();
-         profiler.pop();
-         int idBasedTickCount = this.tickCount + this.getId();
-+        final boolean dabEnabled = this.level().plazmaConfig().entities.dab.enabled && this.getType().enableDAB; // Plazma - (Pufferfish) Dynamic Activation of the Brain
+@@ -858,19 +865,20 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+             profiler.pop();
+         }
+         // Plazma end - Configurable entity sensor tick
++        final boolean dabEnabled = this.level().plazmaConfig().entities.dab.get(this.getType()).enabled; // Plazma - (Pufferfish) Dynamic Activation of the Brain
          if (idBasedTickCount % 2 != 0 && this.tickCount > 1) {
              profiler.push("targetSelector");
 -            this.targetSelector.tickRunningGoals(false);
@@ -158,7 +145,7 @@ index bb037ea27688a06bb0d8141ef25d2543d34aba80..3e5d646c70ac10ddb45a6ef70d37faea
          }
      }
 diff --git a/net/minecraft/world/entity/ai/goal/GoalSelector.java b/net/minecraft/world/entity/ai/goal/GoalSelector.java
-index 7d4145bae1b76981d2ce965c76f43d93caa33f6e..e507750a6ccfae9d3994ad6b5d069b7c97fae7a6 100644
+index 7d4145bae1b76981d2ce965c76f43d93caa33f6e..ef25bcf92a596e504a0361eab1d5959f11d46e4c 100644
 --- a/net/minecraft/world/entity/ai/goal/GoalSelector.java
 +++ b/net/minecraft/world/entity/ai/goal/GoalSelector.java
 @@ -41,10 +41,13 @@ public class GoalSelector {
@@ -167,8 +154,8 @@ index 7d4145bae1b76981d2ce965c76f43d93caa33f6e..e507750a6ccfae9d3994ad6b5d069b7c
      // Paper start - EAR 2
 -    public boolean inactiveTick() {
 +    // Plazma start - (Pufferfish) Dynamic Activation of the Brain
-+    public boolean inactiveTick(final boolean dab, final boolean inactive, byte tickRate) {
-+        tickRate = (inactive && !dab) ? 4 : (byte) Math.max(tickRate, 3);
++    public boolean inactiveTick(final boolean dab, final boolean inactive, int tickRate) {
++        tickRate = (inactive && !dab) ? 3 : Math.min(tickRate, 3);
          this.curRate++;
 -        return this.curRate % 3 == 0; // TODO newGoalRate was already unused in 1.20.4, check if this is correct
 +        return this.curRate % tickRate == 0; // TODO newGoalRate was already unused in 1.20.4, check if this is correct

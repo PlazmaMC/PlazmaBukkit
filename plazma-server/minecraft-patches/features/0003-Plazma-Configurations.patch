@@ -129,6 +129,19 @@ index 4a9ebb61eba388ace34cfb54948a0e642446f8a5..7f308895c8b3448f67a4084746465982
          this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
          this.weatherData.setLevel(this);
          this.typeKey = typeKey;
+diff --git a/net/minecraft/world/entity/EntityType.java b/net/minecraft/world/entity/EntityType.java
+index 0a66ccd39bd3fe3799251d8716f676b3ee243f25..40bd19ba05123eca04581752f1faf3242457df74 100644
+--- a/net/minecraft/world/entity/EntityType.java
++++ b/net/minecraft/world/entity/EntityType.java
+@@ -75,6 +75,8 @@ public class EntityType<T extends Entity> implements EntityTypeTest<Entity, T>,
+     private final FeatureFlagSet requiredFeatures;
+     private final boolean allowedInPeaceful;
+     private final boolean trackDeltas;
++    @SuppressWarnings("DataFlowIssue") public final Class<T> entityClass = Util.make(() -> null); // Plazma
++    private @Nullable Integer id; public int getId() { if (id == null) id = BuiltInRegistries.ENTITY_TYPE.getId(this); return id; } // Plazma
+ 
+     // Purpur start - PlayerSetSpawnerTypeWithEggEvent
+     public static EntityType<?> getFromBukkitType(org.bukkit.entity.EntityType bukkitType) {
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
 index 5c36d18761371581f79deccb860179307b522e98..c923fcc71431f9a4b73443c69b469f1de988bf59 100644
 --- a/net/minecraft/world/level/Level.java

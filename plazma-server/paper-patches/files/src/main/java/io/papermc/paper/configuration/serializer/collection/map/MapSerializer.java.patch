@@ -1,0 +1,67 @@
+--- a/src/main/java/io/papermc/paper/configuration/serializer/collection/map/MapSerializer.java
++++ b/src/main/java/io/papermc/paper/configuration/serializer/collection/map/MapSerializer.java
+@@ -44,7 +_,7 @@
+         if (annotatedType.isAnnotationPresent(ThrowExceptions.class)) {
+             return this.fallback.deserialize(annotatedType, node);
+         }
+-        final Map<Object, Object> map = new LinkedHashMap<>();
++        final Map<@Nullable Object, Object> map = new LinkedHashMap<>(); // Plazma - Key or default map
+         final Type type = annotatedType.getType();
+         if (node.isMap()) {
+             if (!(annotatedType instanceof final AnnotatedParameterizedType annotatedParameterizedType)) {
+@@ -64,21 +_,28 @@
+                 throw new SerializationException(type, "No type serializer available for value type " + value);
+             }
+             final boolean writeKeyBack = key.isAnnotationPresent(WriteKeyBack.class);
++            final org.plazmamc.plazma.configuration.type.annotations.@Nullable DefaultKey defaultKey = key.getAnnotation(org.plazmamc.plazma.configuration.type.annotations.DefaultKey.class); // Plazma - Key or default map
+ 
+             final BasicConfigurationNode keyNode = BasicConfigurationNode.root(node.options());
+             final Set<Object> keysToClear = new HashSet<>();
+             for (final Map.Entry<Object, ? extends ConfigurationNode> ent : node.childrenMap().entrySet()) {
+-                final Object deserializedKey = this.deserialize(key.getType(), keySerializer, "key", keyNode.set(ent.getKey()), node.path());
++                final boolean isDefaultKey = defaultKey != null && defaultKey.key().equals(ent.getKey()); // Plazma - Key or default map
++                final Object deserializedKey = isDefaultKey ? ent.getKey() : this.deserialize(key.getType(), keySerializer, "key", keyNode.set(ent.getKey()), node.path()); // Plazma - Key or default map
+                 final Object deserializedValue = this.deserialize(value.getType(), valueSerializer, "value", ent.getValue(), ent.getValue().path());
+                 if (deserializedKey == null || deserializedValue == null) {
+                     continue;
+                 }
+                 if (writeKeyBack) {
+-                    if (this.serialize(key.getType(), keySerializer, deserializedKey, "key", keyNode, node.path()) && !ent.getKey().equals(requireNonNull(keyNode.raw(), "Key must not be null!"))) {
++                    // Plazma start - Key or default map
++                    final boolean result = isDefaultKey
++                        ? this.serialize(String.class, requireNonNull(node.options().serializers().get(String.class)), deserializedKey, "key", keyNode, node.path())
++                        : this.serialize(key.getType(), keySerializer, deserializedKey, "key", keyNode, node.path());
++                    if (result && !ent.getKey().equals(requireNonNull(keyNode.raw(), "Key must not be null!"))) {
++                    // Plazma end - Key or default map
+                         keysToClear.add(ent.getKey());
+                     }
+                 }
+-                map.put(deserializedKey, deserializedValue);
++                map.put(isDefaultKey ? null : deserializedKey, deserializedValue); // Plazma - Key or default map
+             }
+             if (writeKeyBack) { // supports cleaning keys which deserialize to the same value
+                 for (final Object keyToClear : keysToClear) {
+@@ -125,6 +_,8 @@
+             throw new SerializationException(type, "No type serializer available for value type " + value);
+         }
+ 
++        final org.plazmamc.plazma.configuration.type.annotations.@Nullable DefaultKey defaultKey = key.getAnnotation(org.plazmamc.plazma.configuration.type.annotations.DefaultKey.class); // Plazma - Key or default map
++
+         if (obj == null || obj.isEmpty()) {
+             node.set(Collections.emptyMap());
+         } else {
+@@ -137,9 +_,11 @@
+             }
+             final BasicConfigurationNode keyNode = BasicConfigurationNode.root(node.options());
+             for (final Map.Entry<?, ?> ent : obj.entrySet()) {
+-                if (!this.serialize(key.getType(), keySerializer, ent.getKey(), "key", keyNode, node.path())) {
+-                    continue;
+-                }
++                // Plazma start - Key or default map
++                if (!(defaultKey != null && ent.getKey() == null
++                    ? this.serialize(String.class, requireNonNull(node.options().serializers().get(String.class)), defaultKey.key(), "key", keyNode, node.path())
++                    : this.serialize(key.getType(), keySerializer, ent.getKey(), "key", keyNode, node.path()))) continue;
++                // Plazma end - Key or default map
+                 final Object keyObj = requireNonNull(keyNode.raw(), "Key must not be null!");
+                 final ConfigurationNode child = node.node(keyObj);
+                 this.serialize(value.getType(), valueSerializer, ent.getValue(), "value", child, child.path());

@@ -107,15 +107,7 @@ public class PlazmaConfigurations extends Configurations<GlobalConfiguration, Wo
             .register(new EnumValueSerializer())
             .register(new ComponentSerializer())
             .register(IdentifierSerializer.INSTANCE)
-            .register(IntOr.Default.SERIALIZER)
-            .register(IntOr.Disabled.SERIALIZER)
-            .register(DoubleOr.Default.SERIALIZER)
-            .register(DoubleOr.Disabled.SERIALIZER)
-            .register(BooleanOrDefault.SERIALIZER)
             .register(Duration.SERIALIZER)
-            .register(DurationOrDisabled.SERIALIZER)
-            .register(NbtPathSerializer.SERIALIZER)
-            .register(DateTimeFormatterOrDefault.class, DateTimeFormatterOrDefault.SERIALIZER)
         );
     }
 
@@ -160,7 +152,9 @@ public class PlazmaConfigurations extends Configurations<GlobalConfiguration, Wo
         return options
             .header(GLOBAL_HEADER)
             .serializers(builder -> builder
-                .register(new RegistryValueSerializer<>(new TypeToken<>() {}, registryAccess, Registries.DATA_COMPONENT_TYPE, false))
+                .register(new RegistryValueSerializer<>(new TypeToken<>() {}, registryAccess, Registries.ENTITY_TYPE, true))
+                .register(new RegistryValueSerializer<>(Item.class, registryAccess, Registries.ITEM, true))
+                .register(new RegistryValueSerializer<>(Block.class, registryAccess, Registries.BLOCK, true))
             );
     }
 
@@ -202,14 +196,13 @@ public class PlazmaConfigurations extends Configurations<GlobalConfiguration, Wo
         return options
             .header(contextMap.require(WORLD_KEY).equals(WORLD_DEFAULTS_KEY) ? WORLD_DEFAULTS_HEADER : WORLD_HEADER.apply(contextMap))
             .serializers(builder -> builder
-                .register(new TypeToken<>() {}, new FastutilMapSerializer.SomethingToPrimitive<Reference2IntMap<?>>(Reference2IntOpenHashMap::new, Integer.TYPE))
-                .register(new TypeToken<>() {}, new FastutilMapSerializer.SomethingToPrimitive<Reference2LongMap<?>>(Reference2LongOpenHashMap::new, Long.TYPE))
-                .register(new TypeToken<>() {}, new FastutilMapSerializer.SomethingToSomething<Reference2ObjectMap<?, ?>>(Reference2ObjectOpenHashMap::new))
-                .register(new TypeToken<>() {}, new TableSerializer())
+//                .register(new TypeToken<>() {}, new FastutilMapSerializer.SomethingToPrimitive<Reference2IntMap<?>>(Reference2IntOpenHashMap::new, Integer.TYPE))
+//                .register(new TypeToken<>() {}, new FastutilMapSerializer.SomethingToPrimitive<Reference2LongMap<?>>(Reference2LongOpenHashMap::new, Long.TYPE))
+//                .register(new TypeToken<>() {}, new FastutilMapSerializer.SomethingToSomething<Reference2ObjectMap<?, ?>>(Reference2ObjectOpenHashMap::new))
+//                .register(new TypeToken<>() {}, new TableSerializer())
                 .register(new RegistryValueSerializer<>(new TypeToken<>() {}, registryAccess, Registries.ENTITY_TYPE, true))
                 .register(new RegistryValueSerializer<>(Item.class, registryAccess, Registries.ITEM, true))
                 .register(new RegistryValueSerializer<>(Block.class, registryAccess, Registries.BLOCK, true))
-                .register(new RegistryHolderSerializer<>(new TypeToken<>() {}, registryAccess, Registries.FEATURE, false))
             );
     }
 
@@ -249,6 +242,13 @@ public class PlazmaConfigurations extends Configurations<GlobalConfiguration, Wo
             .put(REGISTRY_ACCESS, registryAccess)
             .put(GAME_RULES, gameRules)
             .build();
+    }
+
+    @Override
+    public WorldConfiguration initializeWorldDefaultsConfiguration(final RegistryAccess registryAccess) throws ConfigurateException {
+        final WorldConfiguration instance = super.initializeWorldDefaultsConfiguration(registryAccess);
+        WorldConfiguration.DEFAULTS_INSTANCE = instance;
+        return instance;
     }
 
     public void reloadConfigs(final MinecraftServer server) {
