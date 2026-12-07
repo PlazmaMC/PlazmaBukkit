@@ -21,7 +21,12 @@
 >   - [x] Implement SIMD
 > - [x] ~~Completely remove Timings & Profilers~~ *[(Deferred)](https://github.com/PurpurMC/Purpur/issues/1591#issuecomment-2481493534)*
 > - [ ] Port SparklyPaper patches
-> - [ ] Implement the remaining patches from 1.21.4/1.21.8
+> - [ ] Implement the remaining patches from 1.21.8 (44/45)
+>   - [ ] Implement TickingController
+> - [ ] Implement the remaining patches from 1.21.4
+> - [ ] Rewrite Metrics from SimpleJson to Gson
+> - [ ] Optimize default configurations
+> - [ ] Add option to revert game mechanics to vanilla behavior
 > - [ ] Support SparklyPaper/Pufferfish configuration migration
 
 > [!WARNING]

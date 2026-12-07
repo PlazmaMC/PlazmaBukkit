@@ -1,0 +1,42 @@
+--- a/io/papermc/paper/entity/activation/ActivationRange.java
++++ b/io/papermc/paper/entity/activation/ActivationRange.java
+@@ -53,6 +_,12 @@
+         Activity.PANIC
+     };
+ 
++    // Plazma start - Variable entity wakeup duration
++    private static int getWakeupDuration(final net.minecraft.util.RandomSource random, final int duration, final double deviation) {
++        return deviation == 0 ? duration : Math.clamp(Math.round(duration * (1 + (deviation * random.nextGaussian()))), 1, Integer.MAX_VALUE);
++    }
++    // Plazma end - Variable entity wakeup duration
++
+     private static int checkInactiveWakeup(final Entity entity) {
+         final Level world = entity.level();
+         final SpigotWorldConfig config = world.spigotConfig;
+@@ -60,22 +_,22 @@
+         if (entity.activationType == ActivationType.VILLAGER) {
+             if (inactiveFor > config.wakeUpInactiveVillagersEvery && world.wakeupInactiveRemainingVillagers > 0) {
+                 world.wakeupInactiveRemainingVillagers--;
+-                return config.wakeUpInactiveVillagersFor;
++                return getWakeupDuration(world.getRandom(), config.wakeUpInactiveVillagersFor, world.plazmaConfig().entities.wakeUpDurationVariance.villager); // Plazma - Variable entity wakeup duration
+             }
+         } else if (entity.activationType == ActivationType.ANIMAL) {
+             if (inactiveFor > config.wakeUpInactiveAnimalsEvery && world.wakeupInactiveRemainingAnimals > 0) {
+                 world.wakeupInactiveRemainingAnimals--;
+-                return config.wakeUpInactiveAnimalsFor;
++                return getWakeupDuration(world.getRandom(), config.wakeUpInactiveAnimalsFor, world.plazmaConfig().entities.wakeUpDurationVariance.animal); // Plazma - Variable entity wakeup duration
+             }
+         } else if (entity.activationType == ActivationType.FLYING_MONSTER) {
+             if (inactiveFor > config.wakeUpInactiveFlyingEvery && world.wakeupInactiveRemainingFlying > 0) {
+                 world.wakeupInactiveRemainingFlying--;
+-                return config.wakeUpInactiveFlyingFor;
++                return getWakeupDuration(world.getRandom(), config.wakeUpInactiveFlyingFor, world.plazmaConfig().entities.wakeUpDurationVariance.flying); // Plazma - Variable entity wakeup duration
+             }
+         } else if (entity.activationType == ActivationType.MONSTER || entity.activationType == ActivationType.RAIDER) {
+             if (inactiveFor > config.wakeUpInactiveMonstersEvery && world.wakeupInactiveRemainingMonsters > 0) {
+                 world.wakeupInactiveRemainingMonsters--;
+-                return config.wakeUpInactiveMonstersFor;
++                return getWakeupDuration(world.getRandom(), config.wakeUpInactiveMonstersFor, world.plazmaConfig().entities.wakeUpDurationVariance.monster); // Plazma - Variable entity wakeup duration
+             }
+         }
+         return -1;

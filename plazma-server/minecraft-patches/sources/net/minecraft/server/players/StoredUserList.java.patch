@@ -1,0 +1,65 @@
+--- a/net/minecraft/server/players/StoredUserList.java
++++ b/net/minecraft/server/players/StoredUserList.java
+@@ -49,12 +_,7 @@
+ 
+         this.map.put(keyForUser, infos);
+ 
+-        try {
+-            this.save();
+-        } catch (IOException e) {
+-            LOGGER.warn("Could not save the list after adding a user.", e);
+-        }
+-
++        this.save(); // Plazma - Save Json list asynchronously
+         return true;
+     }
+ 
+@@ -72,12 +_,7 @@
+             return false;
+         }
+ 
+-        try {
+-            this.save();
+-        } catch (IOException e) {
+-            LOGGER.warn("Could not save the list after removing a user.", e);
+-        }
+-
++        this.save(); // Plazma - Save Json list asynchronously
+         return true;
+     }
+ 
+@@ -87,12 +_,7 @@
+ 
+     public void clear() {
+         this.map.clear();
+-
+-        try {
+-            this.save();
+-        } catch (IOException e) {
+-            LOGGER.warn("Could not save the list after removing a user.", e);
+-        }
++        this.save(); // Plazma - Save Json list asynchronously
+     }
+ 
+     public String[] getUserList() {
+@@ -124,7 +_,19 @@
+         return this.map.values();
+     }
+ 
+-    public void save() throws IOException {
++    public void save() { // Plazma - Save Json list asynchronously
++        // Plazma start - Save Json list asynchronously
++        io.papermc.paper.util.MCUtil.scheduleAsyncTask(() -> {
++            try {
++                this.save0();
++            } catch (final IOException e) {
++                LOGGER.warn("Could not save the list to {}", this.file, e);
++            }
++        });
++    }
++
++    private void save0() throws IOException {
++        // Plazma end - Save Json list asynchronously
+         this.removeExpired(); // Paper - remove expired values before saving
+         JsonArray result = new JsonArray();
+         this.map.values().stream().map(entry -> Util.make(new JsonObject(), entry::serialize)).forEach(result::add);

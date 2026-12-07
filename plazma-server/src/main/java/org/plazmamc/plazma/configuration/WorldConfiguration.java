@@ -90,11 +90,23 @@ public class WorldConfiguration extends ConfigurationPart {
             public int timeout = 24000;
         }
 
+        public WakeUpDurationVariance wakeUpDurationVariance;
+        public class WakeUpDurationVariance extends ConfigurationPart {
+            @Constraints.Min(0)
+            public double animal = 0.0;
+            @Constraints.Min(0)
+            public double monster = 0.0;
+            @Constraints.Min(0)
+            public double flying = 0.0;
+            @Constraints.Min(0)
+            public double villager = 0.0;
+        }
+
         @Setting("ticking")
         Map<@DefaultKey @Nullable EntityType<?>, Ticking> tickingConfiguration =
             Util.make(new HashMap<>(), map -> map.put(null, new Ticking()));
         public transient WorldEntityConfiguration<Ticking> ticking;
-        public static final class Ticking extends ConfigurationPart {
+        public class Ticking extends ConfigurationPart {
             public int sensing = 1;
         }
 
@@ -102,7 +114,7 @@ public class WorldConfiguration extends ConfigurationPart {
         Map<@DefaultKey @Nullable EntityType<?>, DynamicActivationOfTheBrains> dynamicActivationOfTheBrains =
             Util.make(new HashMap<>(), map -> map.put(null, new DynamicActivationOfTheBrains()));
         public transient WorldEntityConfiguration<DynamicActivationOfTheBrains> dab;
-        public static final class DynamicActivationOfTheBrains extends ConfigurationPart {
+        public class DynamicActivationOfTheBrains extends ConfigurationPart {
             public boolean enabled = true;
             public boolean disableInWater = true;
             public byte startDistance = 12;
@@ -117,80 +129,20 @@ public class WorldConfiguration extends ConfigurationPart {
             }
         }
 
-        @WorldPostProcess
-        private void postProcess(final WorldConfiguration config) {
-            this.ticking = new WorldEntityConfiguration<>(this.tickingConfiguration, config.isDefault() ? null : getDefaults().entities.ticking);
+        @PostProcess
+        private void postProcess() {
+            this.ticking = new WorldEntityConfiguration<>(this.tickingConfiguration, WorldConfiguration.this.isDefault() ? null : getDefaults().entities.ticking);
 
             this.dynamicActivationOfTheBrains.keySet().forEach((type) -> {
                 if (type != null && !Mob.class.isAssignableFrom(type.entityClass)) {
                     LOGGER.warn("Entity type {} is not a Mob, but has a DAB configuration. Ignoring.", type.entityClass.getSimpleName());
                 }
             });
-            this.dab = new WorldEntityConfiguration<>(this.dynamicActivationOfTheBrains, config.isDefault() ? null : getDefaults().entities.dab);
+            this.dab = new WorldEntityConfiguration<>(this.dynamicActivationOfTheBrains, WorldConfiguration.this.isDefault() ? null : getDefaults().entities.dab);
 
-            if (config.isDefault()) {
+            if (WorldConfiguration.this.isDefault()) {
                 net.minecraft.world.entity.Mob.DEFAULT_ACTIVATED_PRIORITY = this.dab.get(null).maxTickFrequency;
             }
         }
     }
-
-    private static final Map<Method, Function<WorldConfiguration, ?>> POST_PROCESSES =
-        collectAnnotated(WorldPostProcess.class);
-    private static final Map<Method, Function<WorldConfiguration, ?>> POST_PROCESSES_DEFAULT_ONLY =
-        collectAnnotated(WorldPostProcess.DefaultOnly.class);
-
-    @PostProcess
-    private void postProcess() {
-        POST_PROCESSES.forEach((method, supplier) -> {
-            try {
-                method.invoke(supplier.apply(this), this);
-            } catch (final ReflectiveOperationException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        if (this.isDefault()) POST_PROCESSES_DEFAULT_ONLY.forEach((method, supplier) -> {
-            try {
-                method.invoke(supplier.apply(this), this);
-            } catch (final ReflectiveOperationException e) {
-                throw new RuntimeException(e);
-            }
-        });
-    }
-
-    // <editor-fold defaultstate="collapsed" desc="Context-aware post-processing">
-    @Contract("_ -> new")
-    private static Map<Method, Function<WorldConfiguration, ?>> collectAnnotated(
-        final Class<? extends java.lang.annotation.Annotation> annotation
-    ) {
-        return collectAnnotated(new HashMap<>(), annotation, WorldConfiguration.class, config -> config);
-    }
-
-    @Contract("_, _, _, _ -> param1")
-    private static Map<Method, Function<WorldConfiguration, ?>> collectAnnotated(
-        final Map<Method, Function<WorldConfiguration, ?>> map,
-        final Class<? extends java.lang.annotation.Annotation> annotation,
-        final Class<?> part,
-        final Function<WorldConfiguration, ?> supplier
-    ) {
-        for (final Field field : part.getDeclaredFields()) {
-            // 136 == Modifier.STATIC | Modifier.TRANSIENT
-            if ((field.getModifiers() & 136) == 0 && ConfigurationPart.class.isAssignableFrom(field.getType())) {
-                collectAnnotated(map, annotation, field.getType(), config -> {
-                    try {
-                        return field.get(supplier.apply(config));
-                    } catch (final IllegalAccessException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-            }
-        }
-
-        for (final Method method : part.getDeclaredMethods()) {
-            if (method.isAnnotationPresent(annotation)) {
-                map.put(method, supplier);
-            }
-        }
-        return map;
-    }
-    // </editor-fold>
 }
