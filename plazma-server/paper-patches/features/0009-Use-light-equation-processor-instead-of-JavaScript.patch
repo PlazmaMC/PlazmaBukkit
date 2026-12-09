@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alpha <dev@alpha93.kr>
+Date: Wed, 9 Dec 2026 17:26:23 +0900
+Subject: [PATCH] Use light equation processor instead of JavaScript
+
+Signed-off-by: Alpha <dev@alpha93.kr>
+
+diff --git a/src/main/java/org/purpurmc/purpur/PurpurWorldConfig.java b/src/main/java/org/purpurmc/purpur/PurpurWorldConfig.java
+index 431ac327da1c1cc051bc77d6fcf2a5aadfc307ed..78311d85606d2b9e5b4342b0993b1789e4902d37 100644
+--- a/src/main/java/org/purpurmc/purpur/PurpurWorldConfig.java
++++ b/src/main/java/org/purpurmc/purpur/PurpurWorldConfig.java
+@@ -472,7 +472,8 @@ public class PurpurWorldConfig {
+     public boolean idleTimeoutCountAsSleeping = false;
+     public boolean idleTimeoutUpdateTabList = false;
+     public boolean idleTimeoutTargetPlayer = true;
+-    public String playerDeathExpDropEquation = "expLevel * 7";
++    private String playerDeathExpDropEquation = "expLevel * 7"; // Plazma - Use light equation processor instead of JavaScript
++    public kr.alpha93.equations.Equation playerDeathExpDrop; // Plazma - Use light equation processor instead of JavaScript
+     public int playerDeathExpDropMax = 100;
+     public boolean teleportIfOutsideBorder = false;
+     public boolean teleportOnNetherCeilingDamage = false;
+@@ -506,6 +507,7 @@ public class PurpurWorldConfig {
+         idleTimeoutUpdateTabList = getBoolean("gameplay-mechanics.player.idle-timeout.update-tab-list", idleTimeoutUpdateTabList);
+         idleTimeoutTargetPlayer = getBoolean("gameplay-mechanics.player.idle-timeout.mobs-target", idleTimeoutTargetPlayer);
+         playerDeathExpDropEquation = getString("gameplay-mechanics.player.exp-dropped-on-death.equation", playerDeathExpDropEquation);
++        playerDeathExpDrop = kr.alpha93.equations.Equation.compile(playerDeathExpDropEquation, "expLevel", "expTotal", "exp"); // Plazma - Use light equation processor instead of JavaScript
+         playerDeathExpDropMax = getInt("gameplay-mechanics.player.exp-dropped-on-death.maximum", playerDeathExpDropMax);
+         teleportIfOutsideBorder = getBoolean("gameplay-mechanics.player.teleport-if-outside-border", teleportIfOutsideBorder);
+         teleportOnNetherCeilingDamage = getBoolean("gameplay-mechanics.player.teleport-on-nether-ceiling-damage", teleportOnNetherCeilingDamage);
+@@ -2150,10 +2152,12 @@ public class PurpurWorldConfig {
+     public boolean magmaCubeRidable = false;
+     public boolean magmaCubeRidableInWater = true;
+     public boolean magmaCubeControllable = true;
+-    public String magmaCubeMaxHealth = "size * size";
+-    public String magmaCubeAttackDamage = "size";
+-    public Map<Integer, Double> magmaCubeMaxHealthCache = new HashMap<>();
+-    public Map<Integer, Double> magmaCubeAttackDamageCache = new HashMap<>();
++    // Plazma start - Use light equation processor instead of JavaScript
++    private String magmaCubeMaxHealth = "size * size";
++    private String magmaCubeAttackDamage = "size";
++    public kr.alpha93.equations.Equation magmaCubeMaxHealthEquation;
++    public kr.alpha93.equations.Equation magmaCubeAttackDamageEquation;
++    // Plazma end - Use light equation processor instead of JavaScript
+     public boolean magmaCubeTakeDamageFromWater = false;
+     public boolean magmaCubeAlwaysDropExp = false;
+     private void magmaCubeSettings() {
+@@ -2167,8 +2171,8 @@ public class PurpurWorldConfig {
+         }
+         magmaCubeMaxHealth = getString("mobs.magma_cube.attributes.max_health", magmaCubeMaxHealth);
+         magmaCubeAttackDamage = getString("mobs.magma_cube.attributes.attack_damage", magmaCubeAttackDamage);
+-        magmaCubeMaxHealthCache.clear();
+-        magmaCubeAttackDamageCache.clear();
++        magmaCubeMaxHealthEquation = kr.alpha93.equations.Equation.compile(magmaCubeMaxHealth, "size"); // Plazma - Use light equation processor instead of JavaScript
++        magmaCubeAttackDamageEquation = kr.alpha93.equations.Equation.compile(magmaCubeAttackDamage, "size"); // Plazma - Use light equation processor instead of JavaScript
+         magmaCubeTakeDamageFromWater = getBoolean("mobs.magma_cube.takes-damage-from-water", magmaCubeTakeDamageFromWater);
+         magmaCubeAlwaysDropExp = getBoolean("mobs.magma_cube.always-drop-exp", magmaCubeAlwaysDropExp);
+     }
+@@ -2395,10 +2399,12 @@ public class PurpurWorldConfig {
+     public float phantomFlameDamage = 1.0F;
+     public int phantomFlameFireTime = 8;
+     public boolean phantomAllowGriefing = false;
+-    public String phantomMaxHealth = "20.0";
+-    public String phantomAttackDamage = "6 + size";
+-    public Map<Integer, Double> phantomMaxHealthCache = new HashMap<>();
+-    public Map<Integer, Double> phantomAttackDamageCache = new HashMap<>();
++    // Plazma start - Use light equation processor instead of JavaScript engine
++    private String phantomMaxHealth = "20.0";
++    private String phantomAttackDamage = "6 + size";
++    public kr.alpha93.equations.Equation phantomMaxHealthEquation; // Plazma - Use light equation processor instead of JavaScript
++    public kr.alpha93.equations.Equation phantomAttackDamageEquation; // Plazma - Use light equation processor instead of JavaScript
++    // Plazma end - Use light equation processor instead of JavaScript engine
+     public double phantomAttackedByCrystalRadius = 0.0D;
+     public float phantomAttackedByCrystalDamage = 1.0F;
+     public double phantomOrbitCrystalRadius = 0.0D;
+@@ -2435,8 +2441,8 @@ public class PurpurWorldConfig {
+         }
+         phantomMaxHealth = getString("mobs.phantom.attributes.max_health", phantomMaxHealth);
+         phantomAttackDamage = getString("mobs.phantom.attributes.attack_damage", phantomAttackDamage);
+-        phantomMaxHealthCache.clear();
+-        phantomAttackDamageCache.clear();
++        phantomMaxHealthEquation = kr.alpha93.equations.Equation.compile(phantomMaxHealth, "size");
++        phantomAttackDamageEquation = kr.alpha93.equations.Equation.compile(phantomAttackDamage, "size");
+         phantomAttackedByCrystalRadius = getDouble("mobs.phantom.attacked-by-crystal-range", phantomAttackedByCrystalRadius);
+         phantomAttackedByCrystalDamage = (float) getDouble("mobs.phantom.attacked-by-crystal-damage", phantomAttackedByCrystalDamage);
+         phantomOrbitCrystalRadius = getDouble("mobs.phantom.orbit-crystal-radius", phantomOrbitCrystalRadius);
+@@ -2835,7 +2841,8 @@ public class PurpurWorldConfig {
+     public float shulkerSpawnFromBulletBaseChance = 1.0F;
+     public boolean shulkerSpawnFromBulletRequireOpenLid = true;
+     public double shulkerSpawnFromBulletNearbyRange = 8.0D;
+-    public String shulkerSpawnFromBulletNearbyEquation = "(nearby - 1) / 5.0";
++    private String shulkerSpawnFromBulletNearbyEquation = "(nearby - 1) / 5.0"; // Plazma - Use light equation processor instead of JavaScript
++    public kr.alpha93.equations.@org.jspecify.annotations.Nullable Equation shulkerSpawnFromBulletNearby; // Plazma - Use light equation processor instead of JavaScript
+     public boolean shulkerSpawnFromBulletRandomColor = false;
+     public boolean shulkerChangeColorWithDye = false;
+     public boolean shulkerAlwaysDropExp = false;
+@@ -2855,6 +2862,7 @@ public class PurpurWorldConfig {
+         shulkerSpawnFromBulletRequireOpenLid = getBoolean("mobs.shulker.spawn-from-bullet.require-open-lid", shulkerSpawnFromBulletRequireOpenLid);
+         shulkerSpawnFromBulletNearbyRange = getDouble("mobs.shulker.spawn-from-bullet.nearby-range", shulkerSpawnFromBulletNearbyRange);
+         shulkerSpawnFromBulletNearbyEquation = getString("mobs.shulker.spawn-from-bullet.nearby-equation", shulkerSpawnFromBulletNearbyEquation);
++        shulkerSpawnFromBulletNearby = shulkerSpawnFromBulletNearbyEquation.isBlank() ? null : kr.alpha93.equations.Equation.compile(shulkerSpawnFromBulletNearbyEquation, "nearby"); // Plazma - Use light equation processor instead of JavaScript
+         shulkerSpawnFromBulletRandomColor = getBoolean("mobs.shulker.spawn-from-bullet.random-color", shulkerSpawnFromBulletRandomColor);
+         shulkerChangeColorWithDye = getBoolean("mobs.shulker.change-color-with-dye", shulkerChangeColorWithDye);
+         shulkerAlwaysDropExp = getBoolean("mobs.shulker.always-drop-exp", shulkerAlwaysDropExp);
+@@ -2902,7 +2910,7 @@ public class PurpurWorldConfig {
+     public boolean skeletonAlwaysDropExp = false;
+     public int skeletonFeedWitherRoses = 0;
+     public String skeletonBowAccuracy = "14 - difficulty * 4";
+-    public Map<Integer, Float> skeletonBowAccuracyMap = new HashMap<>();
++    public float[] skeletonBowAccuracyMap = new float[4];
+     public Boolean skeletonCanPickUpLoot = null;
+     private void skeletonSettings() {
+         skeletonRidable = getBoolean("mobs.skeleton.ridable", skeletonRidable);
+@@ -2920,15 +2928,9 @@ public class PurpurWorldConfig {
+         skeletonFeedWitherRoses = getInt("mobs.skeleton.feed-wither-roses", skeletonFeedWitherRoses);
+         final String defaultSkeletonBowAccuracy = skeletonBowAccuracy;
+         skeletonBowAccuracy = getString("mobs.skeleton.bow-accuracy", skeletonBowAccuracy);
+-        for (int i = 1; i < 4; i++) {
+-            final float divergence;
+-            try {
+-                divergence = ((Number) Entity.scriptEngine.eval("let difficulty = " + i + "; " + skeletonBowAccuracy)).floatValue();
+-            } catch (javax.script.ScriptException e) {
+-                e.printStackTrace();
+-                break;
+-            }
+-            skeletonBowAccuracyMap.put(i, divergence);
++        final kr.alpha93.equations.Equation skeletonBowAccuracyEquation = kr.alpha93.equations.Equation.compile(skeletonBowAccuracy, "difficulty"); // Plazma - Use light equation processor instead of JavaScript
++        for (int difficulty = 1; difficulty < 4; difficulty++) {
++            skeletonBowAccuracyMap[difficulty] = ((float) skeletonBowAccuracyEquation.applyAsDouble(difficulty));
+         }
+         skeletonCanPickUpLoot = getBooleanOrDefault("mobs.skeleton.can-pick-up-loot", skeletonCanPickUpLoot);
+     }
+@@ -2967,10 +2969,12 @@ public class PurpurWorldConfig {
+     public boolean slimeRidable = false;
+     public boolean slimeRidableInWater = true;
+     public boolean slimeControllable = true;
+-    public String slimeMaxHealth = "size * size";
+-    public String slimeAttackDamage = "size";
+-    public Map<Integer, Double> slimeMaxHealthCache = new HashMap<>();
+-    public Map<Integer, Double> slimeAttackDamageCache = new HashMap<>();
++    // Plazma start - Use light equation processor instead of JavaScript
++    private String slimeMaxHealth = "size * size";
++    private String slimeAttackDamage = "size";
++    public kr.alpha93.equations.Equation slimeMaxHealthEquation;
++    public kr.alpha93.equations.Equation slimeAttackDamageEquation;
++    // Plazma end - Use light equation processor instead of JavaScript
+     public boolean slimeTakeDamageFromWater = false;
+     public boolean slimeAlwaysDropExp = false;
+     private void slimeSettings() {
+@@ -2984,8 +2988,8 @@ public class PurpurWorldConfig {
+         }
+         slimeMaxHealth = getString("mobs.slime.attributes.max_health", slimeMaxHealth);
+         slimeAttackDamage = getString("mobs.slime.attributes.attack_damage", slimeAttackDamage);
+-        slimeMaxHealthCache.clear();
+-        slimeAttackDamageCache.clear();
++        slimeMaxHealthEquation = slimeMaxHealth.isBlank() ? null : kr.alpha93.equations.Equation.compile(slimeMaxHealth, "size"); // Plazma - Use light equation processor instead of JavaScript
++        slimeAttackDamageEquation = slimeAttackDamage.isBlank() ? null : kr.alpha93.equations.Equation.compile(slimeAttackDamage, "size"); // Plazma - Use light equation processor instead of JavaScript
+         slimeTakeDamageFromWater = getBoolean("mobs.slime.takes-damage-from-water", slimeTakeDamageFromWater);
+         slimeAlwaysDropExp = getBoolean("mobs.slime.always-drop-exp", slimeAlwaysDropExp);
+     }

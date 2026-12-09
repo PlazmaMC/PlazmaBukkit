@@ -1,0 +1,450 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alpha <dev@alpha93.kr>
+Date: Wed, 9 Dec 2026 17:38:14 +0900
+Subject: [PATCH] Use Math.TAU instead of Math.PI * 2
+
+Signed-off-by: Alpha <dev@alpha93.kr>
+
+diff --git a/net/minecraft/util/Ease.java b/net/minecraft/util/Ease.java
+index 9f9bbb3df32a29b6c11cf971b525c20643187fb0..4d3b642633b8775795d5998a42a7ac540e023cc8 100644
+--- a/net/minecraft/util/Ease.java
++++ b/net/minecraft/util/Ease.java
+@@ -24,8 +24,7 @@ public class Ease {
+             return 1.0F;
+         }
+ 
+-        float c4 = (float) (Math.PI * 2.0 / 3.0);
+-        return (float)(-Math.pow(2.0, 10.0 * x - 10.0) * Math.sin((x * 10.0 - 10.75) * (float) (Math.PI * 2.0 / 3.0)));
++        return (float)(-Math.pow(2.0, 10.0 * x - 10.0) * Math.sin((x * 10.0 - 10.75) * (float) (Mth.TWO_PI / 3.0))); // Plazma - Use Math.TAU instead of 2 * Math.PI
+     }
+ 
+     public static float inExpo(final float x) {
+@@ -83,11 +82,10 @@ public class Ease {
+     }
+ 
+     public static float outElastic(final float x) {
+-        float c4 = (float) (Math.PI * 2.0 / 3.0);
+         if (x == 0.0F) {
+             return 0.0F;
+         } else {
+-            return x == 1.0F ? 1.0F : (float)(Math.pow(2.0, -10.0 * x) * Math.sin((x * 10.0 - 0.75) * (float) (Math.PI * 2.0 / 3.0)) + 1.0);
++            return x == 1.0F ? 1.0F : (float)(Math.pow(2.0, -10.0 * x) * Math.sin((x * 10.0 - 0.75) * (float) (Mth.TWO_PI / 3.0)) + 1.0); // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+     }
+ 
+diff --git a/net/minecraft/util/Mth.java b/net/minecraft/util/Mth.java
+index ab780d15a3cc39107698568d52c101187932ed21..5a7217edac8bc1e42c38756ed3774ab127dfd77f 100644
+--- a/net/minecraft/util/Mth.java
++++ b/net/minecraft/util/Mth.java
+@@ -20,7 +20,7 @@ public class Mth {
+     private static final long UUID_VARIANT_2 = Long.MIN_VALUE;
+     public static final float PI = (float) Math.PI;
+     public static final float HALF_PI = (float) (Math.PI / 2);
+-    public static final float TWO_PI = (float) (Math.PI * 2);
++    public static final float TWO_PI = (float) Math.TAU; // Plazma - Use Math.TAU instead of 2 * Math.PI
+     public static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
+     public static final float RAD_TO_DEG = 180.0F / (float)Math.PI;
+     public static final float EPSILON = 1.0E-5F;
+@@ -637,11 +637,11 @@ public class Mth {
+         float diff = to - from;
+ 
+         while (diff < -PI) {
+-            diff += PI * 2.0F;
++            diff += Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         while (diff >= PI) {
+-            diff -= PI * 2.0F;
++            diff -= Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         return from + a * diff;
+diff --git a/net/minecraft/world/entity/AreaEffectCloud.java b/net/minecraft/world/entity/AreaEffectCloud.java
+index f335b2a0b0d66479ee2c8302fa2f9947bb668e14..c77f4341ef6471cd4c9624b95b001af6cf496097 100644
+--- a/net/minecraft/world/entity/AreaEffectCloud.java
++++ b/net/minecraft/world/entity/AreaEffectCloud.java
+@@ -174,7 +174,7 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
+             }
+ 
+             for (int i = 0; i < particleCount; i++) {
+-                float angle = this.random.nextFloat() * (float) (Math.PI * 2);
++                float angle = this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 float distance = Mth.sqrt(this.random.nextFloat()) * particleRadius;
+                 double x = this.getX() + Mth.cos(angle) * distance;
+                 double y = this.getY();
+diff --git a/net/minecraft/world/entity/ElytraAnimationState.java b/net/minecraft/world/entity/ElytraAnimationState.java
+index 020a3d24d1ff27e88fce0bd31f0f2eea07aadc54..6b9660bda951697b96d78b85b616d0dca8d3c5f6 100644
+--- a/net/minecraft/world/entity/ElytraAnimationState.java
++++ b/net/minecraft/world/entity/ElytraAnimationState.java
+@@ -37,7 +37,7 @@ public class ElytraAnimationState {
+             targetZRot = Mth.lerp(ratio, (float) (-Math.PI / 12), -Mth.PI / 2.0F);
+             targetYRot = 0.0F;
+         } else if (this.entity.isCrouching()) {
+-            targetXRot = (float) (Math.PI * 2.0 / 9.0);
++            targetXRot = (Mth.TWO_PI / 9.0F); // Plazma - Use Math.TAU instead of 2 * Math.PI
+             targetZRot = (float) (-Math.PI / 4);
+             targetYRot = 0.08726646F;
+         } else {
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index f8cad36abeb607b5067d1de0762c3d5a0fb18754..4639ed2f70171c1a4ea7ee6789d44056d4cd6bb7 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -316,7 +316,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         this.equipment = this.createEquipment();
+         this.blocksBuilding = true;
+         this.reapplyPosition();
+-        this.setYRot(this.random.nextFloat() * (float) (Math.PI * 2));
++        this.setYRot(this.random.nextFloat() * Mth.TWO_PI); // Plazma - Use Math.TAU instead of 2 * Math.PI
+         this.yHeadRot = this.getYRot();
+         this.brain = this.makeBrain(Brain.Packed.EMPTY);
+     }
+@@ -4332,7 +4332,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+ 
+         if (randomly) {
+             float pow = this.random.nextFloat() * 0.5F;
+-            float dir = this.random.nextFloat() * (float) (Math.PI * 2);
++            float dir = this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             entity.setDeltaMovement(-Mth.sin(dir) * pow, 0.2F, Mth.cos(dir) * pow);
+         } else {
+             float pow = 0.3F;
+@@ -4340,7 +4340,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             float cosX = Mth.cos(this.getXRot() * Mth.DEG_TO_RAD);
+             float sinY = Mth.sin(this.getYRot() * Mth.DEG_TO_RAD);
+             float cosY = Mth.cos(this.getYRot() * Mth.DEG_TO_RAD);
+-            float dir = this.random.nextFloat() * (float) (Math.PI * 2);
++            float dir = this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             float pow2 = 0.02F * this.random.nextFloat();
+             entity.setDeltaMovement(
+                 -sinY * cosX * 0.3F + Math.cos(dir) * pow2,
+diff --git a/net/minecraft/world/entity/ai/goal/RandomLookAroundGoal.java b/net/minecraft/world/entity/ai/goal/RandomLookAroundGoal.java
+index b8551e9b79d898ab67419d4870e406e13d3789b3..ae98b1f5171e6bbaad09d7fb3b4fffc0e8d49095 100644
+--- a/net/minecraft/world/entity/ai/goal/RandomLookAroundGoal.java
++++ b/net/minecraft/world/entity/ai/goal/RandomLookAroundGoal.java
+@@ -26,7 +26,7 @@ public class RandomLookAroundGoal extends Goal {
+ 
+     @Override
+     public void start() {
+-        double rnd = (Math.PI * 2) * this.mob.getRandom().nextDouble();
++        double rnd = Math.TAU * this.mob.getRandom().nextDouble(); // Plazma - Use Math.TAU instead of 2 * Math.PI
+         this.relX = Math.cos(rnd);
+         this.relZ = Math.sin(rnd);
+         this.lookTime = 20 + this.mob.getRandom().nextInt(20);
+diff --git a/net/minecraft/world/entity/ai/village/VillageSiege.java b/net/minecraft/world/entity/ai/village/VillageSiege.java
+index eca08fd41469b09aced3f3a5ccb316930e90e4be..d9659a7c5def9aaf76cbc3fa7b83de53b70e5b6d 100644
+--- a/net/minecraft/world/entity/ai/village/VillageSiege.java
++++ b/net/minecraft/world/entity/ai/village/VillageSiege.java
+@@ -74,7 +74,7 @@ public class VillageSiege implements CustomSpawner {
+                 BlockPos center = player.blockPosition();
+                 if (level.isVillage(center) && !level.getBiome(center).is(BiomeTags.WITHOUT_ZOMBIE_SIEGES)) {
+                     for (int i = 0; i < 10; i++) {
+-                        float angle = random.nextFloat() * (float) (Math.PI * 2);
++                        float angle = random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                         this.spawnX = center.getX() + Mth.floor(Mth.cos(angle) * 32.0F);
+                         this.spawnY = center.getY();
+                         this.spawnZ = center.getZ() + Mth.floor(Mth.sin(angle) * 32.0F);
+diff --git a/net/minecraft/world/entity/animal/dolphin/Dolphin.java b/net/minecraft/world/entity/animal/dolphin/Dolphin.java
+index 9d41992bc35b38e9b76e01f740daba030406740a..30d3975dd22cc48b8876378530a96bc38f886fa3 100644
+--- a/net/minecraft/world/entity/animal/dolphin/Dolphin.java
++++ b/net/minecraft/world/entity/animal/dolphin/Dolphin.java
+@@ -633,7 +633,7 @@ public class Dolphin extends AgeableWaterCreature {
+                 thrownItem.setPickUpDelay(40);
+                 thrownItem.setThrower(Dolphin.this);
+                 float pow = 0.3F;
+-                float dir = Dolphin.this.random.nextFloat() * (float) (Math.PI * 2);
++                float dir = Dolphin.this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 float pow2 = 0.02F * Dolphin.this.random.nextFloat();
+                 thrownItem.setDeltaMovement(
+                     0.3F * -Mth.sin(Dolphin.this.getYRot() * Mth.DEG_TO_RAD) * Mth.cos(Dolphin.this.getXRot() * Mth.DEG_TO_RAD) + Mth.cos(dir) * pow2,
+diff --git a/net/minecraft/world/entity/animal/fox/Fox.java b/net/minecraft/world/entity/animal/fox/Fox.java
+index 07062c01149af0249aa9cbe4dc67d3f26715434f..4d667c6347d1b59b43513b237c91cbb355eb84a9 100644
+--- a/net/minecraft/world/entity/animal/fox/Fox.java
++++ b/net/minecraft/world/entity/animal/fox/Fox.java
+@@ -1508,7 +1508,7 @@ public class Fox extends Animal {
+         }
+ 
+         private void resetLook() {
+-            double rnd = (Math.PI * 2) * Fox.this.getRandom().nextDouble();
++            double rnd = Math.TAU * Fox.this.getRandom().nextDouble(); // Plazma - Use Math.TAU instead of 2 * Math.PI
+             this.relX = Math.cos(rnd);
+             this.relZ = Math.sin(rnd);
+             this.lookTime = this.adjustedTickDelay(80 + Fox.this.getRandom().nextInt(20));
+diff --git a/net/minecraft/world/entity/animal/squid/Squid.java b/net/minecraft/world/entity/animal/squid/Squid.java
+index 6a590ef5f19c7f3874f7f9fc6421761f940e1d83..dfd140efd61655a62629ea76326d7faf97321ef6 100644
+--- a/net/minecraft/world/entity/animal/squid/Squid.java
++++ b/net/minecraft/world/entity/animal/squid/Squid.java
+@@ -181,12 +181,12 @@ public class Squid extends AgeableWaterCreature {
+         this.oldTentacleMovement = this.tentacleMovement;
+         this.oldTentacleAngle = this.tentacleAngle;
+         this.tentacleMovement = this.tentacleMovement + this.tentacleSpeed;
+-        if (this.tentacleMovement > Math.PI * 2) {
++        if (this.tentacleMovement > Mth.TWO_PI) { // Plazma - Use Math.TAU instead of 2 * Math.PI
+             /* // Plazma - Remove singleplayer check
+             if (this.level().isClientSide()) {
+-                this.tentacleMovement = Mth.PI * 2.0F;
++                this.tentacleMovement = Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             } else */ { // Plazma - Remove singleplayer check
+-                this.tentacleMovement = this.tentacleMovement - Mth.PI * 2.0F;
++                this.tentacleMovement = this.tentacleMovement - Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 if (this.random.nextInt(10) == 0) {
+                     this.tentacleSpeed = 1.0F / (this.random.nextFloat() + 1.0F) * 0.2F;
+                 }
+@@ -414,7 +414,7 @@ public class Squid extends AgeableWaterCreature {
+             if (noActionTime > 100) {
+                 this.squid.movementVector = Vec3.ZERO;
+             } else if (this.squid.getRandom().nextInt(reducedTickDelay(50)) == 0 || !this.squid.isInWater() || !this.squid.hasMovementVector()) { // Purpur - Flying squids! Oh my!
+-                float angle = this.squid.getRandom().nextFloat() * (float) (Math.PI * 2);
++                float angle = this.squid.getRandom().nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 this.squid.movementVector = new Vec3(Mth.cos(angle) * 0.2F, -0.1F + this.squid.getRandom().nextFloat() * 0.2F, Mth.sin(angle) * 0.2F);
+             }
+         }
+diff --git a/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java b/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+index 61818bcbdfd68c6ca28726ed2e65584b6a060860..e90555a914c4ac3eb9a3459453d727799b353544 100644
+--- a/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
++++ b/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+@@ -198,8 +198,8 @@ public class EnderDragon extends Mob implements Enemy {
+ 
+     @Override
+     public boolean isFlapping() {
+-        float flap = Mth.cos(this.flapTime * (Mth.PI * 2.0F));
+-        float oldFlap = Mth.cos(this.oFlapTime * (Mth.PI * 2.0F));
++        float flap = Mth.cos(this.flapTime * Mth.TWO_PI); // Plazma - Use Math.TAU instead of 2 * Math.PI
++        float oldFlap = Mth.cos(this.oFlapTime * Mth.TWO_PI); // Plazma - Use Math.TAU instead of 2 * Math.PI
+         return oldFlap <= -0.3F && flap >= -0.3F;
+     }
+ 
+diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
+index 1a7534d010da8fbddc1ac7e3fdb9aecb16df66e8..0e0acfe2d387bb3d2c1a044d9f6f907d60c830bb 100644
+--- a/net/minecraft/world/entity/item/ItemEntity.java
++++ b/net/minecraft/world/entity/item/ItemEntity.java
+@@ -52,7 +52,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
+     public int health = 5;
+     public @Nullable EntityReference<Entity> thrower;
+     public @Nullable UUID target;
+-    public final float bobOffs = this.random.nextFloat() * (float) Math.PI * 2.0F;
++    public final float bobOffs = this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+     public boolean canMobPickup = true; // Paper - Item#canEntityPickup
+     private int despawnRate = -1; // Paper - Alternative item-despawn-rate
+     public net.kyori.adventure.util.TriState frictionState = net.kyori.adventure.util.TriState.NOT_SET; // Paper - Friction API
+@@ -596,7 +596,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
+ 
+     @Override
+     public float getVisualRotationYInDegrees() {
+-        return 180.0F - getSpin(this.getAge() + 0.5F, this.bobOffs) / (Mth.PI * 2.0F) * 360.0F;
++        return 180.0F - getSpin(this.getAge() + 0.5F, this.bobOffs) / Mth.TWO_PI * 360.0F; // Plazma - Use Math.TAU instead of 2 * Math.PI
+     }
+ 
+     @Override
+diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
+index 8cbaaad92c596a551b6fc44c47838077dd4274da..c66993dd0df8418179104397b5f9fd5832f39c3c 100644
+--- a/net/minecraft/world/entity/item/PrimedTnt.java
++++ b/net/minecraft/world/entity/item/PrimedTnt.java
+@@ -73,7 +73,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
+     public PrimedTnt(final Level level, final double x, final double y, final double z, final @Nullable LivingEntity owner) {
+         this(EntityTypes.TNT, level);
+         this.setPos(x, y, z);
+-        double rot = this.getRandom().nextDouble() * (float) (Math.PI * 2); // Paper - Don't use level random in entity constructors
++        double rot = this.getRandom().nextDouble() * Math.TAU; // Paper - Don't use level random in entity constructors // Plazma - Use Math.TAU instead of 2 * Math.PI
+         this.setDeltaMovement(-Math.sin(rot) * 0.02, 0.2F, -Math.cos(rot) * 0.02);
+         this.setFuse(80);
+         this.xo = x;
+diff --git a/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java b/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
+index a76379bfa68c8b73339fa4baca37e222e60707ca..792db2fb12e4e58b982748309ca7db5ddac91770 100644
+--- a/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
++++ b/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
+@@ -159,7 +159,7 @@ public abstract class AbstractCubeMob extends AgeableMob {
+             float radius = size / 2.0F;
+ 
+             for (int i = 0; i < size * 16.0F; i++) {
+-                float dir = this.random.nextFloat() * (float) (Math.PI * 2);
++                float dir = this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 float d = this.random.nextFloat() * 0.5F + 0.5F;
+                 float xd = Mth.sin(dir) * radius * d;
+                 float zd = Mth.cos(dir) * radius * d;
+diff --git a/net/minecraft/world/entity/monster/illager/Evoker.java b/net/minecraft/world/entity/monster/illager/Evoker.java
+index c1d4c40260f4b002ed6c6eb49ca3cc33a0b9b2eb..9754eae00e50aa1102a86311b9abc7549af7158b 100644
+--- a/net/minecraft/world/entity/monster/illager/Evoker.java
++++ b/net/minecraft/world/entity/monster/illager/Evoker.java
+@@ -195,7 +195,7 @@ public class Evoker extends SpellcasterIllager {
+                 }
+ 
+                 for (int i = 0; i < 8; i++) {
+-                    float angle = angleTowardsTarget + i * Mth.PI * 2.0F / 8.0F + (float) (Math.PI * 2.0 / 5.0);
++                    float angle = angleTowardsTarget + (i * Mth.TWO_PI / 8.0F) + (Mth.TWO_PI / 5.0F); // Plazma - Use Math.TAU instead of 2 * Math.PI
+                     this.createSpellEntity(Evoker.this.getX() + Mth.cos(angle) * 2.5, Evoker.this.getZ() + Mth.sin(angle) * 2.5, minY, maxY, angle, 3);
+                 }
+             } else {
+diff --git a/net/minecraft/world/entity/raid/Raid.java b/net/minecraft/world/entity/raid/Raid.java
+index 9291ff895d25ed93fcf56d8d727e81e9ab6428ce..645a281e402fb8bf7e597cefed1964b68913f8a6 100644
+--- a/net/minecraft/world/entity/raid/Raid.java
++++ b/net/minecraft/world/entity/raid/Raid.java
+@@ -695,7 +695,7 @@ public class Raid {
+         int secondsRemaining = this.raidCooldownTicks / 20;
+         float howFar = 0.22F * secondsRemaining - 0.24F;
+         BlockPos.MutableBlockPos spawnPos = new BlockPos.MutableBlockPos();
+-        float startAngle = this.random.nextFloat() * (float) (Math.PI * 2);
++        float startAngle = this.random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+ 
+         for (int i = 0; i < maxTries; i++) {
+             float angle = startAngle + (float) Math.PI * i / 8.0F;
+diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+index c8d4d622879ec46a5835b0208d7c7b3975ea828d..e5dd890de3f32bab0e261db676c6700ffef4bedb 100644
+--- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
++++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
+@@ -302,8 +302,8 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
+         for (int i = 0; i <= 1; i++) {
+             if (this.getPaddleState(i)) {
+                 if (!this.isSilent()
+-                    && this.paddlePositions[i] % (Mth.PI * 2.0F) <= (float) (Math.PI / 4)
+-                    && (this.paddlePositions[i] + (float) (Math.PI / 8)) % (Mth.PI * 2.0F) >= (float) (Math.PI / 4)) {
++                    && this.paddlePositions[i] % Mth.TWO_PI <= (float) (Math.PI / 4) // Plazma - Use Math.TAU instead of 2 * Math.PI
++                    && (this.paddlePositions[i] + (float) (Math.PI / 8)) % Mth.TWO_PI >= (float) (Math.PI / 4)) {
+                     SoundEvent sound = this.getPaddleSound();
+                     if (sound != null) {
+                         Vec3 viewVector = this.getViewVector(1.0F);
+diff --git a/net/minecraft/world/level/block/DaylightDetectorBlock.java b/net/minecraft/world/level/block/DaylightDetectorBlock.java
+index 382e880beb0e289ce6b8d65877e0677b58d9086b..0ff2d0ccb0a18395c83f1f1b0fa66e434c805334 100644
+--- a/net/minecraft/world/level/block/DaylightDetectorBlock.java
++++ b/net/minecraft/world/level/block/DaylightDetectorBlock.java
+@@ -51,7 +51,7 @@ public class DaylightDetectorBlock extends BaseEntityBlock {
+         if (isInverted) {
+             target = 15 - target;
+         } else if (target > 0) {
+-            float offset = sunAngle < Mth.PI ? 0.0F : Mth.PI * 2.0F;
++            float offset = sunAngle < Mth.PI ? 0.0F : Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             sunAngle += (offset - sunAngle) * 0.2F;
+             target = Math.round(target * Mth.cos(sunAngle));
+         }
+diff --git a/net/minecraft/world/level/block/entity/EnchantingTableBlockEntity.java b/net/minecraft/world/level/block/entity/EnchantingTableBlockEntity.java
+index faadee8259e87e6828b92ec0bbdf69cffdbd4bca..f2b0d157af81cc05018341e7dda4c583f058729c 100644
+--- a/net/minecraft/world/level/block/entity/EnchantingTableBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/EnchantingTableBlockEntity.java
+@@ -72,29 +72,29 @@ public class EnchantingTableBlockEntity extends BlockEntity implements Nameable
+         }
+ 
+         while (entity.rot >= Mth.PI) {
+-            entity.rot = entity.rot - Mth.PI * 2.0F;
++            entity.rot = entity.rot - Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         while (entity.rot < -Mth.PI) {
+-            entity.rot = entity.rot + Mth.PI * 2.0F;
++            entity.rot = entity.rot + Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         while (entity.tRot >= Mth.PI) {
+-            entity.tRot = entity.tRot - Mth.PI * 2.0F;
++            entity.tRot = entity.tRot - Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         while (entity.tRot < -Mth.PI) {
+-            entity.tRot = entity.tRot + Mth.PI * 2.0F;
++            entity.tRot = entity.tRot + Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         float rotDir = entity.tRot - entity.rot;
+ 
+         while (rotDir >= Mth.PI) {
+-            rotDir -= Mth.PI * 2.0F;
++            rotDir -= Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         while (rotDir < -Mth.PI) {
+-            rotDir += Mth.PI * 2.0F;
++            rotDir += Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         }
+ 
+         entity.rot += rotDir * 0.4F;
+diff --git a/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java b/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
+index 8547fccf2216867147adcefa3e58a2c9ce58eadb..09edd7810e38f8377615da4348233443dbe3e3ab 100644
+--- a/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
++++ b/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
+@@ -190,7 +190,7 @@ public class ChunkGeneratorStructureState {
+         // Paper end - Add missing structure set seed configs
+         random.setSeed(this.concentricRingsSeed);
+         } // Paper - Add missing structure set seed configs
+-        double angle = random.nextDouble() * Math.PI * 2.0;
++        double angle = random.nextDouble() * Math.TAU; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         int positionInCircle = 0;
+         int circle = 0;
+ 
+@@ -222,13 +222,13 @@ public class ChunkGeneratorStructureState {
+                     Util.backgroundExecutor().forName("structureRings")
+                 )
+             );
+-            angle += (Math.PI * 2) / spread;
++            angle += Math.TAU / spread; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             if (++positionInCircle == spread) {
+                 circle++;
+                 positionInCircle = 0;
+                 spread += 2 * spread / (circle + 1);
+                 spread = Math.min(spread, count - i);
+-                angle += random.nextDouble() * Math.PI * 2.0;
++                angle += random.nextDouble() * Math.TAU; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             }
+         }
+ 
+diff --git a/net/minecraft/world/level/levelgen/NoiseSpawnFinder.java b/net/minecraft/world/level/levelgen/NoiseSpawnFinder.java
+index 34586e9f6ba0164bd1fa950493d0ef097b4c7125..5856612634ecde768f2759344ca75bc07564f81d 100644
+--- a/net/minecraft/world/level/levelgen/NoiseSpawnFinder.java
++++ b/net/minecraft/world/level/levelgen/NoiseSpawnFinder.java
+@@ -34,7 +34,7 @@ public class NoiseSpawnFinder {
+             }
+ 
+             angle += radiusIncrement / radius;
+-            if (angle > Math.PI * 2) {
++            if (angle > Mth.TWO_PI) { // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 angle = 0.0F;
+                 radius += radiusIncrement;
+             }
+diff --git a/net/minecraft/world/level/levelgen/carver/CanyonWorldCarver.java b/net/minecraft/world/level/levelgen/carver/CanyonWorldCarver.java
+index 2cc6d3e7cad6bf6b370da800f0f42df450322ab6..c2ab49b1ac5c1c67a2c41ed44d92965aa62f9753 100644
+--- a/net/minecraft/world/level/levelgen/carver/CanyonWorldCarver.java
++++ b/net/minecraft/world/level/levelgen/carver/CanyonWorldCarver.java
+@@ -37,7 +37,7 @@ public record CanyonWorldCarver(float probability, HeightProvider y, FloatProvid
+         double x = sourceChunkPos.getBlockX(random.nextInt(16));
+         int y = this.y.sample(random, context);
+         double z = sourceChunkPos.getBlockZ(random.nextInt(16));
+-        float horizontalRotation = random.nextFloat() * (float) (Math.PI * 2);
++        float horizontalRotation = random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+         float verticalRotation = this.verticalRotation.sample(random);
+         double yScale = this.shape.yScale().sample(random);
+         float thickness = this.shape.thickness().sample(random);
+diff --git a/net/minecraft/world/level/levelgen/carver/CaveWorldCarver.java b/net/minecraft/world/level/levelgen/carver/CaveWorldCarver.java
+index 0bc3e455a95cbe8957184f65935b8f3e4f6cc0ed..1fab2c14caf8c809aa89b5797a107ce099153dce 100644
+--- a/net/minecraft/world/level/levelgen/carver/CaveWorldCarver.java
++++ b/net/minecraft/world/level/levelgen/carver/CaveWorldCarver.java
+@@ -76,7 +76,7 @@ public record CaveWorldCarver(
+             }
+ 
+             for (int i = 0; i < tunnels; i++) {
+-                float horizontalRotation = random.nextFloat() * (float) (Math.PI * 2);
++                float horizontalRotation = random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+                 float verticalRotation = (random.nextFloat() - 0.5F) / 4.0F;
+                 float thickness = this.getThickness(random);
+                 int distance = maxDistance - random.nextInt(maxDistance / 4);
+diff --git a/net/minecraft/world/level/levelgen/feature/SpeleothemUtils.java b/net/minecraft/world/level/levelgen/feature/SpeleothemUtils.java
+index 1a76e91286caecfb55d444dba82a1d7aaefcce7f..cd9891b95b523332183ae7d1f04739f0594e2299 100644
+--- a/net/minecraft/world/level/levelgen/feature/SpeleothemUtils.java
++++ b/net/minecraft/world/level/levelgen/feature/SpeleothemUtils.java
+@@ -37,7 +37,7 @@ public class SpeleothemUtils {
+         float arcLength = 6.0F;
+         float angleIncrement = 6.0F / xzRadius;
+ 
+-        for (float angle = 0.0F; angle < Mth.PI * 2.0F; angle += angleIncrement) {
++        for (float angle = 0.0F; angle < Mth.TWO_PI; angle += angleIncrement) { // Plazma - Use Math.TAU instead of 2 * Math.PI
+             int dx = (int)(Mth.cos(angle) * xzRadius);
+             int dz = (int)(Mth.sin(angle) * xzRadius);
+             if (isEmptyOrWaterOrLava(level, center.offset(dx, 0, dz))) {
+diff --git a/net/minecraft/world/level/levelgen/feature/trunkplacers/MegaJungleTrunkPlacer.java b/net/minecraft/world/level/levelgen/feature/trunkplacers/MegaJungleTrunkPlacer.java
+index 4823e8ba722e004f1d70bb4f07a85e01deecbfec..58373466888b1f79e0950d2cb2afc0d9cb3ce8de 100644
+--- a/net/minecraft/world/level/levelgen/feature/trunkplacers/MegaJungleTrunkPlacer.java
++++ b/net/minecraft/world/level/levelgen/feature/trunkplacers/MegaJungleTrunkPlacer.java
+@@ -38,7 +38,7 @@ public class MegaJungleTrunkPlacer extends GiantTrunkPlacer {
+         attachments.addAll(super.placeTrunk(level, trunkSetter, random, treeHeight, origin, tree));
+ 
+         for (int branchHeight = treeHeight - 2 - random.nextInt(4); branchHeight > treeHeight / 2; branchHeight -= 2 + random.nextInt(4)) {
+-            float angle = random.nextFloat() * (float) (Math.PI * 2);
++            float angle = random.nextFloat() * Mth.TWO_PI; // Plazma - Use Math.TAU instead of 2 * Math.PI
+             int bx = 0;
+             int bz = 0;
+ 
