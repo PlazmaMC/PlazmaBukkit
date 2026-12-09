@@ -5,6 +5,37 @@ Subject: [PATCH] Post-configuration source file patches
 
 Signed-off-by: Alpha <dev@alpha93.kr>
 
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index fc345922e7d70e1c8dc766e47c3ca92e8c8c03a1..7e7821cc23d375e408b8ba055883466fdfa1bc33 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1300,11 +1300,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+                 LOGGER.info("*************************************************************************************");
+             }
+             // Paper end - Add onboarding message for initial server start
++            /* // Plazma
+             // Paper start - Improve outdated version checking
+             if (false && System.getProperty("paper.disableStartupVersionCheck") == null && io.papermc.paper.configuration.GlobalConfiguration.get().updateChecker.enabled) { // Purpur - disable paper startup check
+                 CompletableFuture.runAsync(com.destroystokyo.paper.PaperVersionFetcher::getUpdateStatusStartupMessage, io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR);
+             }
+             // Paper end - Improve outdated version checking
++             */ // Plazma
+ 
+             // Purpur start - config for startup commands
+             if (!Boolean.getBoolean("Purpur.IReallyDontWantStartupCommands") && !org.purpurmc.purpur.PurpurConfig.startupCommands.isEmpty()) {
+diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
+index 1053d2be273a3b493589afffa92f2c75c04ad205..a31cc3bfd349021430f246cc84118818f841e67e 100644
+--- a/net/minecraft/server/dedicated/DedicatedServer.java
++++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -256,7 +256,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         io.papermc.paper.command.PaperCommands.registerCommands(this); // Paper - setup /paper command
+         org.plazmamc.plazma.commands.PlazmaCommands.registerLegacyCommands(this); // Plazma - Plazma Configurations
+         this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
+-        com.destroystokyo.paper.Metrics.PaperMetrics.startMetrics(); // Paper - start metrics
++        org.plazmamc.plazma.Metrics.PlazmaMetrics.startMetrics(); // Paper - start metrics // Plazma - Rewrite Metrics
+         // Purpur start - Purpur config files
+         try {
+             org.purpurmc.purpur.PurpurConfig.init((java.io.File) options.valueOf("purpur-settings"));
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
 index 71f8c6aa0bb494397feec94820db9f766181ac96..ef37bbd56afae4914bf563f66e41efd84afa4bf7 100644
 --- a/net/minecraft/world/entity/Mob.java

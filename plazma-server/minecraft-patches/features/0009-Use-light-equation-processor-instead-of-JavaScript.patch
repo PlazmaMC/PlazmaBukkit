@@ -1,0 +1,199 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alpha <dev@alpha93.kr>
+Date: Wed, 9 Dec 2026 17:26:50 +0900
+Subject: [PATCH] Use light equation processor instead of JavaScript
+
+Signed-off-by: Alpha <dev@alpha93.kr>
+
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 4d095bfa41dedbc779b90b3eacf95459fcca8760..7d647a033f9477cea0146b422c3ed9b99a9390e6 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -166,7 +166,7 @@ public abstract class Entity
+     SlotProvider,
+     DebugValueSource,
+     TypedInstance<EntityType<?>>, ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity, ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity { // Paper - rewrite chunk system // Paper - optimise entity tracker
+-    public static javax.script.ScriptEngine scriptEngine = new javax.script.ScriptEngineManager().getEngineByName("rhino"); // Purpur - Configurable entity base attributes
++    //public static javax.script.ScriptEngine scriptEngine = new javax.script.ScriptEngineManager().getEngineByName("rhino"); // Purpur - Configurable entity base attributes // Plazma - Use light equation processor instaed of JavaScript
+     // CraftBukkit start
+     private static final int CURRENT_LEVEL = 2;
+     static boolean isLevelAtLeast(ValueInput input, int level) {
+diff --git a/net/minecraft/world/entity/monster/Phantom.java b/net/minecraft/world/entity/monster/Phantom.java
+index 964ef77086b349eeba2cb2e41a960b4a5118da59..4d110d45a4b32f86321118afacad51e6ddd15f46 100644
+--- a/net/minecraft/world/entity/monster/Phantom.java
++++ b/net/minecraft/world/entity/monster/Phantom.java
+@@ -183,8 +183,8 @@ public class Phantom extends Mob implements Enemy {
+         this.refreshDimensions();
+         if (level().purpurConfig.phantomFlamesOnSwoop && attackPhase == AttackPhase.SWOOP) shoot(); // Purpur - Ridables - Phantom flames on swoop
+         // Purpur start - Configurable entity base attributes
+-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(getFromCache(() -> this.level().purpurConfig.phantomMaxHealth, () -> this.level().purpurConfig.phantomMaxHealthCache, () -> 20.0D));
+-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getFromCache(() -> this.level().purpurConfig.phantomAttackDamage, () -> this.level().purpurConfig.phantomAttackDamageCache, () -> (double) (6 + this.getPhantomSize())));
++        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(level().purpurConfig.phantomMaxHealthEquation.applyAsDouble(getPhantomSize()));
++        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(level().purpurConfig.phantomMaxHealthEquation.applyAsDouble(getPhantomSize()));
+         // Purpur end - Configurable entity base attributes
+     }
+ 
+@@ -205,6 +205,7 @@ public class Phantom extends Mob implements Enemy {
+         return this.getId() * 3;
+     }
+ 
++    /* // Plazma - Use light equation processor instead of JavaScript
+     // Purpur start - Configurable entity base attributes
+     private double getFromCache(java.util.function.Supplier<String> equation, java.util.function.Supplier<java.util.Map<Integer, Double>> cache, java.util.function.Supplier<Double> defaultValue) {
+         int size = getPhantomSize();
+@@ -221,6 +222,7 @@ public class Phantom extends Mob implements Enemy {
+         return value;
+     }
+     // Purpur end - Configurable entity base attributes
++     */ // Plazma - Use light equation processor instead of JavaScript
+ 
+     /* // Plazma - Remove singleplayer check
+     @Override
+diff --git a/net/minecraft/world/entity/monster/Shulker.java b/net/minecraft/world/entity/monster/Shulker.java
+index 957d4df9bbdd480872965d4b7728e86055fa7970..71b50d9379a6201087ebc1850f49e3216e4d259f 100644
+--- a/net/minecraft/world/entity/monster/Shulker.java
++++ b/net/minecraft/world/entity/monster/Shulker.java
+@@ -543,14 +543,9 @@ public class Shulker extends AbstractGolem implements Enemy {
+         // Purpur start - Shulker spawn from bullet options
+         if ((!this.level().purpurConfig.shulkerSpawnFromBulletRequireOpenLid || !this.isClosed()) && this.teleportSomewhere()) {
+             float failureChance = this.level().purpurConfig.shulkerSpawnFromBulletBaseChance;
+-            if (!this.level().purpurConfig.shulkerSpawnFromBulletNearbyEquation.isBlank()) {
++            if (this.level().purpurConfig.shulkerSpawnFromBulletNearby != null) { // Plazma - Use light equation processor instead of JavaScript
+                 int shulkerCount = this.level().getEntities(EntityTypes.SHULKER, oldAabb.inflate(this.level().purpurConfig.shulkerSpawnFromBulletNearbyRange), Entity::isAlive).size();
+-                try {
+-                    failureChance -= ((Number) scriptEngine.eval("let nearby = " + shulkerCount + "; " + this.level().purpurConfig.shulkerSpawnFromBulletNearbyEquation)).floatValue();
+-                } catch (javax.script.ScriptException e) {
+-                    e.printStackTrace();
+-                    failureChance -= (shulkerCount - 1) / 5.0F;
+-                }
++                failureChance -= (float) this.level().purpurConfig.shulkerSpawnFromBulletNearby.applyAsDouble(shulkerCount); // Plazma - Use light equation processor instead of JavaScript
+             }
+             if (this.level().getRandom().nextFloat() <= failureChance) {
+                 Shulker baby = EntityTypes.SHULKER.create(this.level(), EntitySpawnReason.BREEDING);
+diff --git a/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java b/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
+index a76379bfa68c8b73339fa4baca37e222e60707ca..c5fe53f77c6907e0d3799f6d7a62867a95130ad3 100644
+--- a/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
++++ b/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
+@@ -75,6 +75,7 @@ public abstract class AbstractCubeMob extends AgeableMob {
+ 
+     protected abstract void addTargetingGoals();
+ 
++    /* // Plazma - Use light equation processor instead of JavaScript
+     // Purpur start - Configurable entity base attributes
+     protected abstract String getMaxHealthEquation();
+ 
+@@ -99,6 +100,7 @@ public abstract class AbstractCubeMob extends AgeableMob {
+         return value;
+     }
+     // Purpur end - Configurable entity base attributes
++     */ // Plazma - Use light equation processor instead of JavaScript
+ 
+     @Override
+     protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+diff --git a/net/minecraft/world/entity/monster/cubemob/MagmaCube.java b/net/minecraft/world/entity/monster/cubemob/MagmaCube.java
+index 31413210b8b401c2252b20f64025a5a6ca662cda..25bebeefb7356b5d735146dfc9cc7104c03701f7 100644
+--- a/net/minecraft/world/entity/monster/cubemob/MagmaCube.java
++++ b/net/minecraft/world/entity/monster/cubemob/MagmaCube.java
+@@ -68,6 +68,7 @@ public class MagmaCube extends AbstractCubeMob implements Enemy {
+     }
+     // Purpur end - Ridables
+ 
++    /* // Plazma - Use light equation processor instead of JavaScript
+     // Purpur start - Configurable entity base attributes
+     @Override
+     protected String getMaxHealthEquation() {
+@@ -89,6 +90,7 @@ public class MagmaCube extends AbstractCubeMob implements Enemy {
+         return level().purpurConfig.magmaCubeAttackDamageCache;
+     }
+     // Purpur end - Configurable entity base attributes
++     */ // Plazma - Use light equation processor instead of JavaScript
+ 
+     // Purpur start - Toggle for water sensitive mob damage
+     @Override
+diff --git a/net/minecraft/world/entity/monster/cubemob/Slime.java b/net/minecraft/world/entity/monster/cubemob/Slime.java
+index 5a2858526aaed35f3b2f0cd93652490c9357f937..fe9fa8cd9257bc3a7a152119e35ec7e98e44b900 100644
+--- a/net/minecraft/world/entity/monster/cubemob/Slime.java
++++ b/net/minecraft/world/entity/monster/cubemob/Slime.java
+@@ -79,6 +79,7 @@ public class Slime extends AbstractCubeMob implements Enemy {
+     }
+     // Purpur end - Ridables
+ 
++    /* // Plazma - Use light equation processor instead of JavaScript
+     // Purpur start - Configurable entity base attributes
+     @Override
+     protected String getMaxHealthEquation() {
+@@ -100,6 +101,7 @@ public class Slime extends AbstractCubeMob implements Enemy {
+         return level().purpurConfig.slimeAttackDamageCache;
+     }
+     // Purpur end - Configurable entity base attributes
++     */ // Plazma - Use light equation processor instead of JavaScript
+ 
+     // Purpur start - Toggle for water sensitive mob damage
+     @Override
+@@ -208,8 +210,8 @@ public class Slime extends AbstractCubeMob implements Enemy {
+     @Override
+     protected void setCubeMobHealth(final int actualSize) {
+         // Purpur start - Configurable entity base attributes
+-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(getFromCache(this::getMaxHealthEquation, this::getMaxHealthCache, () -> (double) (actualSize * actualSize)));
+-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getFromCache(this::getAttackDamageEquation, this::getAttackDamageCache, () -> (double) actualSize));
++        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.level().purpurConfig.slimeMaxHealthEquation.applyAsDouble(actualSize));
++        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(this.level().purpurConfig.slimeAttackDamageEquation.applyAsDouble(actualSize));
+         // Purpur end - Configurable entity base attributes
+     }
+ }
+diff --git a/net/minecraft/world/entity/monster/cubemob/SulfurCube.java b/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
+index a8e44702992b8a8d442d2ecdb06dbe3c5840678f..abae7661e392c4f7898b3c1fa540baa4801b6924 100644
+--- a/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
++++ b/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
+@@ -151,6 +151,7 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
+     }
+     // Purpur end - Ridables
+ 
++    /* // Plazma - Use light equation processor instead of JavaScript
+     // Purpur start - Configurable entity base attributes
+     @Override
+     protected String getMaxHealthEquation() {return "size";}
+@@ -164,6 +165,7 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
+     @Override
+     protected java.util.Map<Integer, Double> getAttackDamageCache() {return new java.util.HashMap<>();}
+     // Purpur start - Configurable entity base attributes
++     */ // Plazma - Use light equation processor instead of JavaScript
+ 
+     // Purpur start - Toggle for water sensitive mob damage
+     @Override
+diff --git a/net/minecraft/world/entity/monster/skeleton/AbstractSkeleton.java b/net/minecraft/world/entity/monster/skeleton/AbstractSkeleton.java
+index ccc0bd2442377b64d744bebff90eca4c719f7872..c424ee183b58ff121dc8221a9d69c67a10d52de9 100644
+--- a/net/minecraft/world/entity/monster/skeleton/AbstractSkeleton.java
++++ b/net/minecraft/world/entity/monster/skeleton/AbstractSkeleton.java
+@@ -187,7 +187,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
+         double distanceToTarget = Math.sqrt(xd * xd + zd * zd);
+         if (this.level() instanceof ServerLevel serverLevel) {
+             Projectile.Delayed<AbstractArrow> delayedEntity = Projectile.spawnProjectileUsingShootDelayed( // Paper - delayed
+-                arrow, serverLevel, projectile, xd, yd + distanceToTarget * 0.2F, zd, 1.6F, serverLevel.purpurConfig.skeletonBowAccuracyMap.getOrDefault(serverLevel.getDifficulty().getId(), this.rangedAttackUncertainty(serverLevel))  // Purpur - skeleton bow accuracy option
++                arrow, serverLevel, projectile, xd, yd + distanceToTarget * 0.2F, zd, 1.6F, serverLevel.purpurConfig.skeletonBowAccuracyMap[serverLevel.getDifficulty().getId()]  // Purpur - skeleton bow accuracy option // Plazma - Use light equation processor instead of JavaScript
+             );
+ 
+             // Paper start - call EntityShootBowEvent
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 54aaca485088f1b5f7a160cf09fbd1729b346223..f3336624e233230bcdd41156e509cb9894c1f894 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1840,17 +1840,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+     protected int getBaseExperienceReward(final ServerLevel level) {
+         // Purpur start - Add player death exp control options
+         if (!level.getGameRules().get(GameRules.KEEP_INVENTORY) && !this.isSpectator()) {
+-            int toDrop;
+-            try {
+-                toDrop = Math.round(((Number) scriptEngine.eval("let expLevel = " + experienceLevel + "; " +
+-                    "let expTotal = " + totalExperience + "; " +
+-                    "let exp = " + experienceProgress + "; " +
+-                    level().purpurConfig.playerDeathExpDropEquation)).floatValue());
+-            } catch (javax.script.ScriptException e) {
+-                e.printStackTrace();
+-                toDrop = experienceLevel * 7;
+-            }
+-            return Math.min(toDrop, level().purpurConfig.playerDeathExpDropMax);
++            return Math.min((int) Math.round(level().purpurConfig.playerDeathExpDrop.applyAsDouble(experienceLevel, totalExperience, experienceProgress)), level().purpurConfig.playerDeathExpDropMax); // Plazma - Use light equation processor instead of JavaScript
+         } else {
+             return 0;
+         }

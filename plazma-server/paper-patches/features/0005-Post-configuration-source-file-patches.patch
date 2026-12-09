@@ -1,0 +1,1148 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alpha <dev@alpha93.kr>
+Date: Wed, 9 Dec 2026 15:30:36 +0900
+Subject: [PATCH] Post-configuration source file patches
+
+Signed-off-by: Alpha <dev@alpha93.kr>
+
+diff --git a/src/main/java/com/destroystokyo/paper/Metrics.java b/src/main/java/com/destroystokyo/paper/Metrics.java
+deleted file mode 100644
+index 183623ddecd3c775b3b1975189ab05a015cbfcfe..0000000000000000000000000000000000000000
+--- a/src/main/java/com/destroystokyo/paper/Metrics.java
++++ /dev/null
+@@ -1,675 +0,0 @@
+-package com.destroystokyo.paper;
+-
+-import net.minecraft.server.MinecraftServer;
+-import org.bukkit.Bukkit;
+-import org.bukkit.configuration.file.YamlConfiguration;
+-import org.bukkit.craftbukkit.util.CraftMagicNumbers;
+-import org.bukkit.plugin.Plugin;
+-
+-import org.json.simple.JSONArray;
+-import org.json.simple.JSONObject;
+-
+-import javax.net.ssl.HttpsURLConnection;
+-import java.io.ByteArrayOutputStream;
+-import java.io.DataOutputStream;
+-import java.io.File;
+-import java.io.IOException;
+-import java.net.URL;
+-import java.nio.charset.StandardCharsets;
+-import java.util.*;
+-import java.util.concurrent.Callable;
+-import java.util.concurrent.Executors;
+-import java.util.concurrent.ScheduledExecutorService;
+-import java.util.concurrent.TimeUnit;
+-import java.util.logging.Level;
+-import java.util.logging.Logger;
+-import java.util.regex.Matcher;
+-import java.util.regex.Pattern;
+-import java.util.zip.GZIPOutputStream;
+-
+-/**
+- * bStats collects some data for plugin authors.
+- *
+- * Check out https://bstats.org/ to learn more about bStats!
+- */
+-public class Metrics {
+-
+-    // Executor service for requests
+-    // We use an executor service because the Bukkit scheduler is affected by server lags
+-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+-
+-    // The version of this bStats class
+-    public static final int B_STATS_VERSION = 1;
+-
+-    // The url to which the data is sent
+-    private static final String URL = "https://bstats.org/submitData/server-implementation";
+-
+-    // Should failed requests be logged?
+-    private static boolean logFailedRequests = false;
+-
+-    // The logger for the failed requests
+-    private static Logger logger = Logger.getLogger("bStats");
+-
+-    // The name of the server software
+-    private final String name;
+-
+-    // The uuid of the server
+-    private final String serverUUID;
+-
+-    // A list with all custom charts
+-    private final List<CustomChart> charts = new ArrayList<>();
+-
+-    /**
+-     * Class constructor.
+-     *
+-     * @param name              The name of the server software.
+-     * @param serverUUID        The uuid of the server.
+-     * @param logFailedRequests Whether failed requests should be logged or not.
+-     * @param logger            The logger for the failed requests.
+-     */
+-    public Metrics(String name, String serverUUID, boolean logFailedRequests, Logger logger) {
+-        this.name = name;
+-        this.serverUUID = serverUUID;
+-        Metrics.logFailedRequests = logFailedRequests;
+-        Metrics.logger = logger;
+-
+-        // Start submitting the data
+-        startSubmitting();
+-    }
+-
+-    /**
+-     * Adds a custom chart.
+-     *
+-     * @param chart The chart to add.
+-     */
+-    public void addCustomChart(CustomChart chart) {
+-        if (chart == null) {
+-            throw new IllegalArgumentException("Chart cannot be null!");
+-        }
+-        charts.add(chart);
+-    }
+-
+-    /**
+-     * Starts the Scheduler which submits our data every 30 minutes.
+-     */
+-    private void startSubmitting() {
+-        final Runnable submitTask = () -> {
+-            if (!MinecraftServer.getServer().hasStopped()) {
+-                submitData();
+-            }
+-        };
+-
+-        // Many servers tend to restart at a fixed time at xx:00 which causes an uneven distribution of requests on the
+-        // bStats backend. To circumvent this problem, we introduce some randomness into the initial and second delay.
+-        // WARNING: You must not modify any part of this Metrics class, including the submit delay or frequency!
+-        // WARNING: Modifying this code will get your plugin banned on bStats. Just don't do it!
+-        long initialDelay = (long) (1000 * 60 * (3 + Math.random() * 3));
+-        long secondDelay = (long) (1000 * 60 * (Math.random() * 30));
+-        scheduler.schedule(submitTask, initialDelay, TimeUnit.MILLISECONDS);
+-        scheduler.scheduleAtFixedRate(submitTask, initialDelay + secondDelay, 1000 * 60 * 30, TimeUnit.MILLISECONDS);
+-    }
+-
+-    /**
+-     * Gets the plugin specific data.
+-     *
+-     * @return The plugin specific data.
+-     */
+-    private JSONObject getPluginData() {
+-        JSONObject data = new JSONObject();
+-
+-        data.put("pluginName", name); // Append the name of the server software
+-        JSONArray customCharts = new JSONArray();
+-        for (CustomChart customChart : charts) {
+-            // Add the data of the custom charts
+-            JSONObject chart = customChart.getRequestJsonObject();
+-            if (chart == null) { // If the chart is null, we skip it
+-                continue;
+-            }
+-            customCharts.add(chart);
+-        }
+-        data.put("customCharts", customCharts);
+-
+-        return data;
+-    }
+-
+-    /**
+-     * Gets the server specific data.
+-     *
+-     * @return The server specific data.
+-     */
+-    private JSONObject getServerData() {
+-        // OS specific data
+-        String osName = System.getProperty("os.name");
+-        String osArch = System.getProperty("os.arch");
+-        String osVersion = System.getProperty("os.version");
+-        int coreCount = Runtime.getRuntime().availableProcessors();
+-
+-        JSONObject data = new JSONObject();
+-
+-        data.put("serverUUID", serverUUID);
+-
+-        data.put("osName", osName);
+-        data.put("osArch", osArch);
+-        data.put("osVersion", osVersion);
+-        data.put("coreCount", coreCount);
+-
+-        return data;
+-    }
+-
+-    /**
+-     * Collects the data and sends it afterwards.
+-     */
+-    private void submitData() {
+-        final JSONObject data = getServerData();
+-
+-        JSONArray pluginData = new JSONArray();
+-        pluginData.add(getPluginData());
+-        data.put("plugins", pluginData);
+-
+-        try {
+-            // We are still in the Thread of the timer, so nothing get blocked :)
+-            sendData(data);
+-        } catch (Exception e) {
+-            // Something went wrong! :(
+-            if (logFailedRequests) {
+-                logger.log(Level.WARNING, "Could not submit stats of " + name, e);
+-            }
+-        }
+-    }
+-
+-    /**
+-     * Sends the data to the bStats server.
+-     *
+-     * @param data The data to send.
+-     * @throws Exception If the request failed.
+-     */
+-    private static void sendData(JSONObject data) throws Exception {
+-        if (data == null) {
+-            throw new IllegalArgumentException("Data cannot be null!");
+-        }
+-        HttpsURLConnection connection = (HttpsURLConnection) new URL(URL).openConnection();
+-
+-        // Compress the data to save bandwidth
+-        byte[] compressedData = compress(data.toString());
+-
+-        // Add headers
+-        connection.setRequestMethod("POST");
+-        connection.addRequestProperty("Accept", "application/json");
+-        connection.addRequestProperty("Connection", "close");
+-        connection.addRequestProperty("Content-Encoding", "gzip"); // We gzip our request
+-        connection.addRequestProperty("Content-Length", String.valueOf(compressedData.length));
+-        connection.setRequestProperty("Content-Type", "application/json"); // We send our data in JSON format
+-        connection.setRequestProperty("User-Agent", "MC-Server/" + B_STATS_VERSION);
+-
+-        // Send data
+-        connection.setDoOutput(true);
+-        DataOutputStream outputStream = new DataOutputStream(connection.getOutputStream());
+-        outputStream.write(compressedData);
+-        outputStream.flush();
+-        outputStream.close();
+-
+-        connection.getInputStream().close(); // We don't care about the response - Just send our data :)
+-    }
+-
+-    /**
+-     * Gzips the given String.
+-     *
+-     * @param str The string to gzip.
+-     * @return The gzipped String.
+-     * @throws IOException If the compression failed.
+-     */
+-    private static byte[] compress(final String str) throws IOException {
+-        if (str == null) {
+-            return null;
+-        }
+-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+-        GZIPOutputStream gzip = new GZIPOutputStream(outputStream);
+-        gzip.write(str.getBytes(StandardCharsets.UTF_8));
+-        gzip.close();
+-        return outputStream.toByteArray();
+-    }
+-
+-    /**
+-     * Represents a custom chart.
+-     */
+-    public static abstract class CustomChart {
+-
+-        // The id of the chart
+-        final String chartId;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId The id of the chart.
+-         */
+-        CustomChart(String chartId) {
+-            if (chartId == null || chartId.isEmpty()) {
+-                throw new IllegalArgumentException("ChartId cannot be null or empty!");
+-            }
+-            this.chartId = chartId;
+-        }
+-
+-        private JSONObject getRequestJsonObject() {
+-            JSONObject chart = new JSONObject();
+-            chart.put("chartId", chartId);
+-            try {
+-                JSONObject data = getChartData();
+-                if (data == null) {
+-                    // If the data is null we don't send the chart.
+-                    return null;
+-                }
+-                chart.put("data", data);
+-            } catch (Throwable t) {
+-                if (logFailedRequests) {
+-                    logger.log(Level.WARNING, "Failed to get data for custom chart with id " + chartId, t);
+-                }
+-                return null;
+-            }
+-            return chart;
+-        }
+-
+-        protected abstract JSONObject getChartData() throws Exception;
+-
+-    }
+-
+-    /**
+-     * Represents a custom simple pie.
+-     */
+-    public static class SimplePie extends CustomChart {
+-
+-        private final Callable<String> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public SimplePie(String chartId, Callable<String> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        protected JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            String value = callable.call();
+-            if (value == null || value.isEmpty()) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            data.put("value", value);
+-            return data;
+-        }
+-    }
+-
+-    /**
+-     * Represents a custom advanced pie.
+-     */
+-    public static class AdvancedPie extends CustomChart {
+-
+-        private final Callable<Map<String, Integer>> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public AdvancedPie(String chartId, Callable<Map<String, Integer>> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        protected JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            JSONObject values = new JSONObject();
+-            Map<String, Integer> map = callable.call();
+-            if (map == null || map.isEmpty()) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            boolean allSkipped = true;
+-            for (Map.Entry<String, Integer> entry : map.entrySet()) {
+-                if (entry.getValue() == 0) {
+-                    continue; // Skip this invalid
+-                }
+-                allSkipped = false;
+-                values.put(entry.getKey(), entry.getValue());
+-            }
+-            if (allSkipped) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            data.put("values", values);
+-            return data;
+-        }
+-    }
+-
+-    /**
+-     * Represents a custom drilldown pie.
+-     */
+-    public static class DrilldownPie extends CustomChart {
+-
+-        private final Callable<Map<String, Map<String, Integer>>> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public DrilldownPie(String chartId, Callable<Map<String, Map<String, Integer>>> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        public JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            JSONObject values = new JSONObject();
+-            Map<String, Map<String, Integer>> map = callable.call();
+-            if (map == null || map.isEmpty()) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            boolean reallyAllSkipped = true;
+-            for (Map.Entry<String, Map<String, Integer>> entryValues : map.entrySet()) {
+-                JSONObject value = new JSONObject();
+-                boolean allSkipped = true;
+-                for (Map.Entry<String, Integer> valueEntry : map.get(entryValues.getKey()).entrySet()) {
+-                    value.put(valueEntry.getKey(), valueEntry.getValue());
+-                    allSkipped = false;
+-                }
+-                if (!allSkipped) {
+-                    reallyAllSkipped = false;
+-                    values.put(entryValues.getKey(), value);
+-                }
+-            }
+-            if (reallyAllSkipped) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            data.put("values", values);
+-            return data;
+-        }
+-    }
+-
+-    /**
+-     * Represents a custom single line chart.
+-     */
+-    public static class SingleLineChart extends CustomChart {
+-
+-        private final Callable<Integer> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public SingleLineChart(String chartId, Callable<Integer> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        protected JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            int value = callable.call();
+-            if (value == 0) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            data.put("value", value);
+-            return data;
+-        }
+-
+-    }
+-
+-    /**
+-     * Represents a custom multi line chart.
+-     */
+-    public static class MultiLineChart extends CustomChart {
+-
+-        private final Callable<Map<String, Integer>> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public MultiLineChart(String chartId, Callable<Map<String, Integer>> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        protected JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            JSONObject values = new JSONObject();
+-            Map<String, Integer> map = callable.call();
+-            if (map == null || map.isEmpty()) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            boolean allSkipped = true;
+-            for (Map.Entry<String, Integer> entry : map.entrySet()) {
+-                if (entry.getValue() == 0) {
+-                    continue; // Skip this invalid
+-                }
+-                allSkipped = false;
+-                values.put(entry.getKey(), entry.getValue());
+-            }
+-            if (allSkipped) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            data.put("values", values);
+-            return data;
+-        }
+-
+-    }
+-
+-    /**
+-     * Represents a custom simple bar chart.
+-     */
+-    public static class SimpleBarChart extends CustomChart {
+-
+-        private final Callable<Map<String, Integer>> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public SimpleBarChart(String chartId, Callable<Map<String, Integer>> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        protected JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            JSONObject values = new JSONObject();
+-            Map<String, Integer> map = callable.call();
+-            if (map == null || map.isEmpty()) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            for (Map.Entry<String, Integer> entry : map.entrySet()) {
+-                JSONArray categoryValues = new JSONArray();
+-                categoryValues.add(entry.getValue());
+-                values.put(entry.getKey(), categoryValues);
+-            }
+-            data.put("values", values);
+-            return data;
+-        }
+-
+-    }
+-
+-    /**
+-     * Represents a custom advanced bar chart.
+-     */
+-    public static class AdvancedBarChart extends CustomChart {
+-
+-        private final Callable<Map<String, int[]>> callable;
+-
+-        /**
+-         * Class constructor.
+-         *
+-         * @param chartId  The id of the chart.
+-         * @param callable The callable which is used to request the chart data.
+-         */
+-        public AdvancedBarChart(String chartId, Callable<Map<String, int[]>> callable) {
+-            super(chartId);
+-            this.callable = callable;
+-        }
+-
+-        @Override
+-        protected JSONObject getChartData() throws Exception {
+-            JSONObject data = new JSONObject();
+-            JSONObject values = new JSONObject();
+-            Map<String, int[]> map = callable.call();
+-            if (map == null || map.isEmpty()) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            boolean allSkipped = true;
+-            for (Map.Entry<String, int[]> entry : map.entrySet()) {
+-                if (entry.getValue().length == 0) {
+-                    continue; // Skip this invalid
+-                }
+-                allSkipped = false;
+-                JSONArray categoryValues = new JSONArray();
+-                for (int categoryValue : entry.getValue()) {
+-                    categoryValues.add(categoryValue);
+-                }
+-                values.put(entry.getKey(), categoryValues);
+-            }
+-            if (allSkipped) {
+-                // Null = skip the chart
+-                return null;
+-            }
+-            data.put("values", values);
+-            return data;
+-        }
+-
+-    }
+-
+-    public static class PaperMetrics {
+-        public static void startMetrics() {
+-            // Get the config file
+-            File configFile = new File(new File((File) MinecraftServer.getServer().options.valueOf("plugins"), "bStats"), "config.yml");
+-            YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+-
+-            // Check if the config file exists
+-            if (!config.isSet("serverUuid")) {
+-
+-                // Add default values
+-                config.addDefault("enabled", true);
+-                // Every server gets it's unique random id.
+-                config.addDefault("serverUuid", UUID.randomUUID().toString());
+-                // Should failed request be logged?
+-                config.addDefault("logFailedRequests", false);
+-
+-                // Inform the server owners about bStats
+-                config.options().header(
+-                        "bStats collects some data for plugin authors like how many servers are using their plugins.\n" +
+-                                "To honor their work, you should not disable it.\n" +
+-                                "This has nearly no effect on the server performance!\n" +
+-                                "Check out https://bStats.org/ to learn more :)"
+-                ).copyDefaults(true);
+-                try {
+-                    config.save(configFile);
+-                } catch (IOException ignored) {
+-                }
+-            }
+-            // Load the data
+-            String serverUUID = config.getString("serverUuid");
+-            boolean logFailedRequests = config.getBoolean("logFailedRequests", false);
+-            // Only start Metrics, if it's enabled in the config
+-            if (config.getBoolean("enabled", true)) {
+-                Metrics metrics = new Metrics("Plazma", serverUUID, logFailedRequests, Bukkit.getLogger()); // Purpur - Purpur config files // Plazma - Rebrand
+-
+-                metrics.addCustomChart(new Metrics.SimplePie("minecraft_version", () -> {
+-                    String minecraftVersion = Bukkit.getVersion();
+-                    minecraftVersion = minecraftVersion.substring(minecraftVersion.indexOf("MC: ") + 4, minecraftVersion.length() - 1);
+-                    return minecraftVersion;
+-                }));
+-
+-                metrics.addCustomChart(new Metrics.SingleLineChart("players", () -> Bukkit.getOnlinePlayers().size()));
+-                metrics.addCustomChart(new Metrics.SimplePie("online_mode", () -> Bukkit.getOnlineMode() ? "online" : (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode() ? "bungee" : "offline"))); // Purpur - Purpur config files
+-                metrics.addCustomChart(new Metrics.SimplePie("plazma_version", () -> (org.bukkit.craftbukkit.Main.class.getPackage().getImplementationVersion() != null) ? org.bukkit.craftbukkit.Main.class.getPackage().getImplementationVersion() : "unknown")); // Purpur - Purpur config files // Plazma - Rebrand
+-
+-                metrics.addCustomChart(new Metrics.DrilldownPie("java_version", () -> {
+-                    Map<String, Map<String, Integer>> map = new HashMap<>();
+-                    String javaVersion = System.getProperty("java.version");
+-                    Map<String, Integer> entry = new HashMap<>();
+-                    entry.put(javaVersion, 1);
+-
+-                    // http://openjdk.java.net/jeps/223
+-                    // Java decided to change their versioning scheme and in doing so modified the java.version system
+-                    // property to return $major[.$minor][.$security][-ea], as opposed to 1.$major.0_$identifier
+-                    // we can handle pre-9 by checking if the "major" is equal to "1", otherwise, 9+
+-                    String majorVersion = javaVersion.split("\\.")[0];
+-                    String release;
+-
+-                    int indexOf = javaVersion.lastIndexOf('.');
+-
+-                    if (majorVersion.equals("1")) {
+-                        release = "Java " + javaVersion.substring(0, indexOf);
+-                    } else {
+-                        // of course, it really wouldn't be all that simple if they didn't add a quirk, now would it
+-                        // valid strings for the major may potentially include values such as -ea to deannotate a pre release
+-                        Matcher versionMatcher = Pattern.compile("\\d+").matcher(majorVersion);
+-                        if (versionMatcher.find()) {
+-                            majorVersion = versionMatcher.group(0);
+-                        }
+-                        release = "Java " + majorVersion;
+-                    }
+-                    map.put(release, entry);
+-
+-                    return map;
+-                }));
+-
+-                metrics.addCustomChart(new Metrics.DrilldownPie("legacy_plugins", () -> {
+-                    Map<String, Map<String, Integer>> map = new HashMap<>();
+-
+-                    // count legacy plugins
+-                    int legacy = 0;
+-                    for (Plugin plugin : Bukkit.getPluginManager().getPlugins()) {
+-                        if (CraftMagicNumbers.isLegacy(plugin.getDescription())) {
+-                            legacy++;
+-                        }
+-                    }
+-
+-                    // insert real value as lower dimension
+-                    Map<String, Integer> entry = new HashMap<>();
+-                    entry.put(String.valueOf(legacy), 1);
+-
+-                    // create buckets as higher dimension
+-                    if (legacy == 0) {
+-                        map.put("0 \uD83D\uDE0E", entry); // :sunglasses:
+-                    } else if (legacy <= 5) {
+-                        map.put("1-5", entry);
+-                    } else if (legacy <= 10) {
+-                        map.put("6-10", entry);
+-                    } else if (legacy <= 25) {
+-                        map.put("11-25", entry);
+-                    } else if (legacy <= 50) {
+-                        map.put("26-50", entry);
+-                    } else {
+-                        map.put("50+ \uD83D\uDE2D", entry); // :cry:
+-                    }
+-
+-                    return map;
+-                }));
+-            }
+-
+-        }
+-    }
+-}
+diff --git a/src/main/java/com/destroystokyo/paper/PaperVersionFetcher.java b/src/main/java/com/destroystokyo/paper/PaperVersionFetcher.java
+deleted file mode 100644
+index ba32d58c33c65b1384baa7616da64f7a4a1f0d1d..0000000000000000000000000000000000000000
+--- a/src/main/java/com/destroystokyo/paper/PaperVersionFetcher.java
++++ /dev/null
+@@ -1,266 +0,0 @@
+-package com.destroystokyo.paper;
+-
+-import com.destroystokyo.paper.util.VersionFetcher;
+-import com.google.gson.Gson;
+-import com.google.gson.JsonArray;
+-import com.google.gson.JsonElement;
+-import com.google.gson.JsonObject;
+-import com.google.gson.JsonSyntaxException;
+-import com.mojang.logging.LogUtils;
+-import io.papermc.paper.ServerBuildInfo;
+-import java.io.BufferedReader;
+-import java.io.IOException;
+-import java.io.InputStreamReader;
+-import java.net.HttpURLConnection;
+-import java.net.URI;
+-import java.net.URL;
+-import java.nio.charset.StandardCharsets;
+-import java.util.Optional;
+-import java.util.OptionalInt;
+-import java.util.stream.StreamSupport;
+-import net.kyori.adventure.text.Component;
+-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+-import net.kyori.adventure.text.event.ClickEvent;
+-import net.kyori.adventure.text.format.NamedTextColor;
+-import net.kyori.adventure.text.format.TextDecoration;
+-import org.checkerframework.checker.nullness.qual.NonNull;
+-import org.checkerframework.checker.nullness.qual.Nullable;
+-import org.checkerframework.framework.qual.DefaultQualifier;
+-import org.apache.logging.log4j.LogManager;
+-import org.slf4j.Logger;
+-import java.util.List;
+-
+-import static net.kyori.adventure.text.Component.text;
+-import static net.kyori.adventure.text.format.TextColor.color;
+-import static io.papermc.paper.ServerBuildInfo.StringRepresentation.VERSION_SIMPLE;
+-
+-@DefaultQualifier(NonNull.class)
+-public class PaperVersionFetcher implements VersionFetcher {
+-    private static final Logger LOGGER = LogUtils.getClassLogger();
+-    private static final ComponentLogger COMPONENT_LOGGER = ComponentLogger.logger(LogManager.getRootLogger().getName());
+-    private static final int DISTANCE_ERROR = -1;
+-    private static final int DISTANCE_UNKNOWN = -2;
+-    private static final String DOWNLOAD_PAGE = "https://papermc.io/downloads/paper";
+-    private static final String REPOSITORY = "PaperMC/Paper";
+-    private static final ServerBuildInfo BUILD_INFO = ServerBuildInfo.buildInfo();
+-    private static final String USER_AGENT = BUILD_INFO.brandName() + "/" + BUILD_INFO.asString(VERSION_SIMPLE) + " (https://papermc.io)";
+-    private static final Gson GSON = new Gson();
+-
+-    @Override
+-    public long getCacheTime() {
+-        return 720000;
+-    }
+-
+-    @Override
+-    public Component getVersionMessage() {
+-        final Component updateMessage;
+-        if (BUILD_INFO.buildNumber().isEmpty() && BUILD_INFO.gitCommit().isEmpty()) {
+-            updateMessage = text("You are running a development version without access to version information", color(0xFF5300));
+-        } else {
+-            updateMessage = getUpdateStatusMessage();
+-        }
+-        final @Nullable Component history = this.getHistory();
+-
+-        return history != null ? Component.textOfChildren(updateMessage, Component.newline(), history) : updateMessage;
+-    }
+-
+-    public static void getUpdateStatusStartupMessage() {
+-        int distance = DISTANCE_ERROR;
+-
+-        final OptionalInt buildNumber = BUILD_INFO.buildNumber();
+-        if (buildNumber.isEmpty() && BUILD_INFO.gitCommit().isEmpty()) {
+-            COMPONENT_LOGGER.warn(text("*** You are running a development version without access to version information ***"));
+-        } else {
+-            final Optional<MinecraftVersionFetcher> apiResult = fetchMinecraftVersionList();
+-            if (buildNumber.isPresent()) {
+-                distance = fetchDistanceFromSiteApi(buildNumber.getAsInt());
+-            } else {
+-                final Optional<String> gitBranch = BUILD_INFO.gitBranch();
+-                final Optional<String> gitCommit = BUILD_INFO.gitCommit();
+-                if (gitBranch.isPresent() && gitCommit.isPresent()) {
+-                    distance = fetchDistanceFromGitHub(gitBranch.get(), gitCommit.get());
+-                }
+-            }
+-
+-            switch (distance) {
+-                case DISTANCE_ERROR -> COMPONENT_LOGGER.error(text("*** Error obtaining version information! Cannot fetch version info ***"));
+-                case 0 -> apiResult.ifPresent(result -> {
+-                    COMPONENT_LOGGER.warn(text("*************************************************************************************"));
+-                    COMPONENT_LOGGER.warn(text("You are running the latest build for your Minecraft version (" + BUILD_INFO.minecraftVersionId() + ")"));
+-                    COMPONENT_LOGGER.warn(text("However, you are " + result.distance() + " release" + (result.distance() == 1 ? "" : "s") + " behind the latest stable release (" + result.latestVersion() + ")!"));
+-                    COMPONENT_LOGGER.warn(text("It is recommended that you update as soon as possible"));
+-                    COMPONENT_LOGGER.warn(text(DOWNLOAD_PAGE));
+-                    COMPONENT_LOGGER.warn(text("*************************************************************************************"));
+-                });
+-                case DISTANCE_UNKNOWN -> COMPONENT_LOGGER.warn(text("*** You are running an unknown version! Cannot fetch version info ***"));
+-                default -> {
+-                    if (apiResult.isPresent()) {
+-                        final MinecraftVersionFetcher result = apiResult.get();
+-                        COMPONENT_LOGGER.warn(text("*** You are running an outdated version of Minecraft, which is " + result.distance() + " release" + (result.distance() == 1 ? "" : "s") + " and " + distance + " build" + (distance == 1 ? "" : "s") + " behind!"));
+-                        COMPONENT_LOGGER.warn(text("*** Please update to the latest stable version on " + DOWNLOAD_PAGE + " ***"));
+-                    } else {
+-                        COMPONENT_LOGGER.info(text("*** Currently you are " + distance + " build" + (distance == 1 ? "" : "s") + " behind ***"));
+-                        COMPONENT_LOGGER.info(text("*** It is highly recommended to download the latest build from " + DOWNLOAD_PAGE + " ***"));
+-                    }
+-                }
+-            }
+-        }
+-    }
+-
+-    private static Component getUpdateStatusMessage() {
+-        int distance = DISTANCE_ERROR;
+-
+-        final OptionalInt buildNumber = PaperVersionFetcher.BUILD_INFO.buildNumber();
+-        if (buildNumber.isPresent()) {
+-            distance = fetchDistanceFromSiteApi(buildNumber.getAsInt());
+-        } else {
+-            final Optional<String> gitBranch = PaperVersionFetcher.BUILD_INFO.gitBranch();
+-            final Optional<String> gitCommit = PaperVersionFetcher.BUILD_INFO.gitCommit();
+-            if (gitBranch.isPresent() && gitCommit.isPresent()) {
+-                distance = fetchDistanceFromGitHub(gitBranch.get(), gitCommit.get());
+-            }
+-        }
+-
+-        return switch (distance) {
+-            case DISTANCE_ERROR -> text("Error obtaining version information", NamedTextColor.YELLOW);
+-            case 0 -> text("You are running the latest version", NamedTextColor.GREEN);
+-            case DISTANCE_UNKNOWN -> text("Unknown version", NamedTextColor.YELLOW);
+-            default -> text("You are " + distance + " version(s) behind", NamedTextColor.YELLOW)
+-                .append(Component.newline())
+-                .append(text("Download the new version at: ")
+-                    .append(text(DOWNLOAD_PAGE, NamedTextColor.GOLD)
+-                        .hoverEvent(text("Click to open", NamedTextColor.WHITE))
+-                        .clickEvent(ClickEvent.openUrl(DOWNLOAD_PAGE))));
+-        };
+-    }
+-
+-    private record MinecraftVersionFetcher(String latestVersion, int distance) {}
+-
+-    private static Optional<MinecraftVersionFetcher> fetchMinecraftVersionList() {
+-        final String currentVersion = PaperVersionFetcher.BUILD_INFO.minecraftVersionId();
+-
+-        try {
+-            final URL versionsUrl = URI.create("https://fill.papermc.io/v3/projects/paper").toURL();
+-            final HttpURLConnection connection = (HttpURLConnection) versionsUrl.openConnection();
+-            connection.setConnectTimeout(5000);
+-            connection.setReadTimeout(5000);
+-            connection.setRequestProperty("User-Agent", PaperVersionFetcher.USER_AGENT);
+-            connection.setRequestProperty("Accept", "application/json");
+-
+-            try (final BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+-                final JsonObject json = GSON.fromJson(reader, JsonObject.class);
+-                final JsonObject versions = json.getAsJsonObject("versions");
+-                final List<String> versionList = versions.keySet().stream()
+-                    .map(versions::getAsJsonArray)
+-                    .flatMap(array -> StreamSupport.stream(array.spliterator(), false))
+-                    .map(JsonElement::getAsString)
+-                    .toList();
+-
+-                for (final String latestVersion : versionList) {
+-                    if (latestVersion.equals(currentVersion)) {
+-                        return Optional.empty();
+-                    }
+-
+-                    try {
+-                        final URL buildsUrl = URI.create("https://fill.papermc.io/v3/projects/paper/versions/" + latestVersion + "/builds/latest").toURL();
+-                        final HttpURLConnection connection2 = (HttpURLConnection) buildsUrl.openConnection();
+-                        connection2.setConnectTimeout(5000);
+-                        connection2.setReadTimeout(5000);
+-                        connection2.setRequestProperty("User-Agent", PaperVersionFetcher.USER_AGENT);
+-                        connection2.setRequestProperty("Accept", "application/json");
+-
+-                        try (final BufferedReader buildReader = new BufferedReader(new InputStreamReader(connection2.getInputStream(), StandardCharsets.UTF_8))) {
+-                            final JsonObject buildJson = GSON.fromJson(buildReader, JsonObject.class);
+-                            if ("STABLE".equals(buildJson.get("channel").getAsString())) {
+-                                final int currentIndex = versionList.indexOf(currentVersion);
+-                                final int latestIndex = versionList.indexOf(latestVersion);
+-                                final int distance = currentIndex - latestIndex;
+-                                if (distance < 0) {
+-                                    // Avoid logging warnings for early unpublished snapshot builds
+-                                    return Optional.empty();
+-                                }
+-
+-                                return Optional.of(new MinecraftVersionFetcher(latestVersion, distance));
+-                            }
+-                        } catch (final JsonSyntaxException ex) {
+-                            LOGGER.error("Error parsing json from Paper's downloads API", ex);
+-                        }
+-                    } catch (final IOException e) {
+-                        LOGGER.error("Error while parsing latest build", e);
+-                    }
+-                }
+-            } catch (final JsonSyntaxException ex) {
+-                LOGGER.error("Error parsing json from Paper's downloads API", ex);
+-            }
+-        } catch (final IOException e) {
+-            LOGGER.error("Error while parsing version list", e);
+-        }
+-        return Optional.empty();
+-    }
+-
+-    private static int fetchDistanceFromSiteApi(final int jenkinsBuild) {
+-        try {
+-            final URL buildsUrl = URI.create("https://fill.papermc.io/v3/projects/paper/versions/" + PaperVersionFetcher.BUILD_INFO.minecraftVersionId() + "/builds").toURL();
+-            final HttpURLConnection connection = (HttpURLConnection) buildsUrl.openConnection();
+-            connection.setConnectTimeout(5000);
+-            connection.setReadTimeout(5000);
+-            connection.setRequestProperty("User-Agent", PaperVersionFetcher.USER_AGENT);
+-            connection.setRequestProperty("Accept", "application/json");
+-            try (final BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+-                final JsonArray builds = GSON.fromJson(reader, JsonArray.class);
+-                final int latest = StreamSupport.stream(builds.spliterator(), false)
+-                    .mapToInt(build -> build.getAsJsonObject().get("id").getAsInt())
+-                    .max()
+-                    .orElseThrow();
+-                return Math.max(latest - jenkinsBuild, 0);
+-            } catch (final JsonSyntaxException ex) {
+-                LOGGER.error("Error parsing json from Paper's downloads API", ex);
+-                return DISTANCE_ERROR;
+-            }
+-        } catch (final IOException e) {
+-            LOGGER.error("Error while parsing version", e);
+-            return DISTANCE_ERROR;
+-        }
+-    }
+-
+-    // Contributed by Techcable <Techcable@outlook.com> in GH-65
+-    private static int fetchDistanceFromGitHub(final String branch, final String hash) {
+-        try {
+-            final HttpURLConnection connection = (HttpURLConnection) URI.create("https://api.github.com/repos/%s/compare/%s...%s".formatted(PaperVersionFetcher.REPOSITORY, branch, hash)).toURL().openConnection();
+-            connection.setConnectTimeout(5000);
+-            connection.setReadTimeout(5000);
+-            connection.setRequestProperty("User-Agent", PaperVersionFetcher.USER_AGENT);
+-            connection.connect();
+-            if (connection.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND) return DISTANCE_UNKNOWN; // Unknown commit
+-            try (final BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+-                final JsonObject obj = GSON.fromJson(reader, JsonObject.class);
+-                final String status = obj.get("status").getAsString();
+-                return switch (status) {
+-                    case "identical" -> 0;
+-                    case "behind" -> obj.get("behind_by").getAsInt();
+-                    default -> DISTANCE_ERROR;
+-                };
+-            } catch (final JsonSyntaxException | NumberFormatException e) {
+-                LOGGER.error("Error parsing json from GitHub's API", e);
+-                return DISTANCE_ERROR;
+-            }
+-        } catch (final IOException e) {
+-            LOGGER.error("Error while parsing version", e);
+-            return DISTANCE_ERROR;
+-        }
+-    }
+-
+-    private @Nullable Component getHistory() {
+-        final VersionHistoryManager.@Nullable VersionData data = VersionHistoryManager.INSTANCE.getVersionData();
+-        if (data == null) {
+-            return null;
+-        }
+-
+-        final @Nullable String oldVersion = data.getOldVersion();
+-        if (oldVersion == null) {
+-            return null;
+-        }
+-
+-        return text("Previous version: " + oldVersion, NamedTextColor.GRAY, TextDecoration.ITALIC);
+-    }
+-}
+diff --git a/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java b/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
+index 8b50293689d2ecc2c2979b0f065d3e663eb302fa..13c1b6374248269ea979ec9779342aac8ebbe6cb 100644
+--- a/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
++++ b/src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java
+@@ -1,7 +1,6 @@
+ package io.papermc.paper;
+ 
+ import com.destroystokyo.paper.PaperSkinParts;
+-import com.destroystokyo.paper.PaperVersionFetcher;
+ import com.destroystokyo.paper.SkinParts;
+ import com.destroystokyo.paper.util.VersionFetcher;
+ import com.google.common.base.Preconditions;
+@@ -201,10 +200,12 @@ public class PaperServerInternalAPIBridge implements InternalAPIBridge {
+         return CraftSpawnCategory.toBukkit(CraftEntityType.bukkitToMinecraft(entityType).getCategory());
+     }
+ 
++    /* // Plazma
+     @Override
+     public VersionFetcher getVersionFetcher() {
+         return new org.purpurmc.purpur.PurpurVersionFetcher(); // Purpur - use old Paper version checker
+     }
++     */ // Plazma
+ 
+     @Override
+     public ItemStack deserializeItem(final byte[] data) {
+diff --git a/src/main/java/org/purpurmc/purpur/PurpurVersionFetcher.java b/src/main/java/org/purpurmc/purpur/PurpurVersionFetcher.java
+deleted file mode 100644
+index f2c22af968fbdbbea1bbd07712733c74e0b42333..0000000000000000000000000000000000000000
+--- a/src/main/java/org/purpurmc/purpur/PurpurVersionFetcher.java
++++ /dev/null
+@@ -1,157 +0,0 @@
+-package org.purpurmc.purpur;
+-
+-import com.destroystokyo.paper.VersionHistoryManager;
+-import com.destroystokyo.paper.util.VersionFetcher;
+-import com.google.common.io.Resources;
+-import com.google.gson.Gson;
+-import com.google.gson.JsonObject;
+-import com.google.gson.JsonSyntaxException;
+-import com.mojang.logging.LogUtils;
+-import io.papermc.paper.ServerBuildInfo;
+-import java.io.BufferedReader;
+-import java.io.IOException;
+-import java.io.InputStreamReader;
+-import java.net.HttpURLConnection;
+-import java.net.URI;
+-import java.nio.charset.StandardCharsets;
+-import java.util.Optional;
+-import java.util.OptionalInt;
+-import net.kyori.adventure.text.Component;
+-import net.kyori.adventure.text.event.ClickEvent;
+-import net.kyori.adventure.text.format.NamedTextColor;
+-import org.checkerframework.checker.nullness.qual.NonNull;
+-import org.checkerframework.checker.nullness.qual.Nullable;
+-import org.checkerframework.framework.qual.DefaultQualifier;
+-import org.slf4j.Logger;
+-
+-import static net.kyori.adventure.text.Component.text;
+-import static net.kyori.adventure.text.format.TextColor.color;
+-import static io.papermc.paper.ServerBuildInfo.StringRepresentation.VERSION_SIMPLE;
+-
+-/**
+- * Modified version of Paper's Version Fetcher before Fill API implementation.
+- */
+-@DefaultQualifier(NonNull.class)
+-public class PurpurVersionFetcher implements VersionFetcher {
+-    private static final Logger LOGGER = LogUtils.getClassLogger();
+-    private static final int DISTANCE_ERROR = -1;
+-    private static final int DISTANCE_UNKNOWN = -2;
+-    private static final String DOWNLOAD_PAGE = "https://purpurmc.org/downloads";
+-    private static final String REPOSITORY = "PurpurMC/Purpur";
+-    private static final ServerBuildInfo BUILD_INFO;
+-    private static final String USER_AGENT;
+-    private static final Gson GSON = new Gson();
+-
+-    static {
+-        BUILD_INFO = ServerBuildInfo.buildInfo();
+-        USER_AGENT = BUILD_INFO.brandName() + "/" + BUILD_INFO.asString(VERSION_SIMPLE) + " (https://purpurmc.org)";
+-    }
+-
+-    private static int distance = DISTANCE_UNKNOWN;
+-    public int distance() {
+-        return distance;
+-    }
+-
+-    @Override
+-    public long getCacheTime() {
+-        return 720000;
+-    }
+-
+-    @Override
+-    public Component getVersionMessage() {
+-        final Component updateMessage;
+-        if (BUILD_INFO.buildNumber().isEmpty() && BUILD_INFO.gitCommit().isEmpty()) {
+-            updateMessage = text("You are running a development version without access to version information", color(0xFF5300));
+-        } else {
+-            updateMessage = getUpdateStatusMessage();
+-        }
+-        final @Nullable Component history = this.getHistory();
+-
+-        return history != null ? Component.textOfChildren(updateMessage, Component.newline(), history) : updateMessage;
+-    }
+-
+-    private static Component getUpdateStatusMessage() {
+-        final OptionalInt buildNumber = BUILD_INFO.buildNumber();
+-        if (buildNumber.isPresent()) {
+-            distance = fetchDistanceFromSiteApi(buildNumber.getAsInt());
+-        } else {
+-            final Optional<String> gitBranch = BUILD_INFO.gitBranch();
+-            final Optional<String> gitCommit = BUILD_INFO.gitCommit();
+-            if (gitBranch.isPresent() && gitCommit.isPresent()) {
+-                distance = fetchDistanceFromGitHub(gitBranch.get(), gitCommit.get());
+-            }
+-        }
+-
+-        return switch (distance) {
+-            case DISTANCE_ERROR -> text("* Error obtaining version information", NamedTextColor.RED);
+-            case 0 -> text("* You are running the latest version", NamedTextColor.GREEN);
+-            case DISTANCE_UNKNOWN -> text("* Unknown version", NamedTextColor.YELLOW);
+-            default -> text("* You are " + distance + " version(s) behind", NamedTextColor.YELLOW)
+-                .append(Component.newline())
+-                .append(text("Download the new version at: ")
+-                    .append(text(DOWNLOAD_PAGE, NamedTextColor.GOLD)
+-                        .hoverEvent(text("Click to open", NamedTextColor.WHITE))
+-                        .clickEvent(ClickEvent.openUrl(DOWNLOAD_PAGE))));
+-        };
+-    }
+-
+-    private static int fetchDistanceFromSiteApi(final int jenkinsBuild) {
+-        try {
+-            try (final BufferedReader reader = Resources.asCharSource(
+-                URI.create("https://api.purpurmc.org/v2/purpur/" + BUILD_INFO.minecraftVersionId()).toURL(),
+-                StandardCharsets.UTF_8
+-            ).openBufferedStream()) {
+-                final JsonObject json = new Gson().fromJson(reader, JsonObject.class);
+-                final int latest = json.getAsJsonObject("builds").getAsJsonPrimitive("latest").getAsInt();
+-                return latest - jenkinsBuild;
+-            } catch (final JsonSyntaxException ex) {
+-                LOGGER.error("Error parsing json from Purpur's downloads API", ex);
+-                return DISTANCE_ERROR;
+-            }
+-        } catch (final IOException e) {
+-            LOGGER.error("Error while parsing version", e);
+-            return DISTANCE_ERROR;
+-        }
+-    }
+-
+-    // Contributed by Techcable <Techcable@outlook.com> in PaperMC/Paper GH-65
+-    private static int fetchDistanceFromGitHub(final String branch, final String hash) {
+-        try {
+-            final HttpURLConnection connection = (HttpURLConnection) URI.create("https://api.github.com/repos/%s/compare/%s...%s".formatted(REPOSITORY, branch, hash)).toURL().openConnection();
+-            connection.setConnectTimeout(5000);
+-            connection.setReadTimeout(5000);
+-            connection.setRequestProperty("User-Agent", USER_AGENT);
+-            connection.connect();
+-            if (connection.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND) return DISTANCE_UNKNOWN; // Unknown commit
+-            try (final BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+-                final JsonObject obj = GSON.fromJson(reader, JsonObject.class);
+-                final String status = obj.get("status").getAsString();
+-                return switch (status) {
+-                    case "identical" -> 0;
+-                    case "behind" -> obj.get("behind_by").getAsInt();
+-                    default -> DISTANCE_ERROR;
+-                };
+-            } catch (final JsonSyntaxException | NumberFormatException e) {
+-                LOGGER.error("Error parsing json from GitHub's API", e);
+-                return DISTANCE_ERROR;
+-            }
+-        } catch (final IOException e) {
+-            LOGGER.error("Error while parsing version", e);
+-            return DISTANCE_ERROR;
+-        }
+-    }
+-
+-    private @Nullable Component getHistory() {
+-        final VersionHistoryManager.@Nullable VersionData data = VersionHistoryManager.INSTANCE.getVersionData();
+-        if (data == null) {
+-            return null;
+-        }
+-
+-        final @Nullable String oldVersion = data.getOldVersion();
+-        if (oldVersion == null) {
+-            return null;
+-        }
+-
+-        return text("Previous: " + oldVersion, NamedTextColor.GRAY);
+-    }
+-}
